@@ -1,8 +1,13 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { addMetricAction, deleteMetricAction } from "@/lib/actions";
+import {
+  addMetricAction,
+  deleteMetricAction,
+  deleteModelAction,
+} from "@/lib/actions";
+import { metricHeading } from "@/lib/metric-display";
 import type { MetricDefinition } from "@/lib/types";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +26,7 @@ export function ManageMetrics({
   const router = useRouter();
   const boundAdd = addMetricAction.bind(null, modelId);
   const [state, action, pending] = useActionState(boundAdd, null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     if (state && !state.error) {
@@ -41,21 +47,25 @@ export function ManageMetrics({
 
       <div className="grid gap-8 p-6 lg:grid-cols-2 lg:gap-10">
         <div>
-          <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--lab-muted)]">
+          <p className="mb-3 text-sm font-medium text-[var(--lab-ink)]">
             Active metrics
           </p>
           <ul className="space-y-4">
             {metrics.map((metric) => (
               <li
                 key={metric.id}
-                className="flex flex-col gap-3 rounded-xl border border-[var(--lab-line)] bg-[var(--lab-panel-2)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
+                className="flex flex-col gap-3 rounded-[13px] border border-[var(--lab-line)] bg-[var(--lab-panel-2)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
               >
                 <div className="min-w-0">
                   <p className="font-medium leading-snug">
-                    {metric.label}
-                    {metric.unit ? ` (${metric.unit})` : ""}
+                    {metricHeading(metric)}
+                    {metric.unit ? (
+                      <span className="ml-1.5 text-[var(--lab-muted)]">
+                        {metric.unit}
+                      </span>
+                    ) : null}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--lab-muted)]">
+                  <p className="mt-1 text-xs leading-relaxed text-[color-mix(in_srgb,var(--lab-ink)_62%,transparent)]">
                     {metric.key} ·{" "}
                     {metric.higher_is_better
                       ? "higher is better"
@@ -67,7 +77,7 @@ export function ManageMetrics({
                   className="shrink-0"
                 >
                   <PendingSubmitButton
-                    variant="destructive"
+                    variant="ghost"
                     size="sm"
                     pendingLabel="Removing…"
                     idleIcon={<Trash2 className="size-3.5" aria-hidden />}
@@ -78,7 +88,7 @@ export function ManageMetrics({
               </li>
             ))}
             {metrics.length === 0 ? (
-              <li className="rounded-xl border border-dashed border-[var(--lab-line)] px-4 py-6 text-sm text-[var(--lab-muted)]">
+              <li className="rounded-[13px] border border-dashed border-[var(--lab-line)] px-4 py-6 text-sm text-[var(--lab-muted)]">
                 No metrics yet — add one on the right.
               </li>
             ) : null}
@@ -86,7 +96,7 @@ export function ManageMetrics({
         </div>
 
         <form action={action} className="flex flex-col gap-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--lab-muted)]">
+          <p className="text-sm font-medium text-[var(--lab-ink)]">
             Add metric
           </p>
           <div className="space-y-2">
@@ -96,7 +106,7 @@ export function ManageMetrics({
               name="label"
               required
               placeholder="F1"
-              className="lab-input h-11 border-[var(--lab-line)] bg-[#0d1016]"
+              className="lab-input h-11 border-[var(--lab-line)] bg-[var(--lab-panel)]"
             />
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -106,7 +116,7 @@ export function ManageMetrics({
                 id="key"
                 name="key"
                 placeholder="f1"
-                className="lab-input h-11 border-[var(--lab-line)] bg-[#0d1016]"
+                className="lab-input h-11 border-[var(--lab-line)] bg-[var(--lab-panel)]"
               />
             </div>
             <div className="space-y-2">
@@ -115,7 +125,7 @@ export function ManageMetrics({
                 id="unit"
                 name="unit"
                 placeholder="e.g. %, ms, $, pts"
-                className="lab-input h-11 border-[var(--lab-line)] bg-[#0d1016] placeholder:text-[var(--lab-muted)]/70"
+                className="lab-input h-11 border-[var(--lab-line)] bg-[var(--lab-panel)] placeholder:text-[var(--lab-muted)]/70"
               />
               <p className="text-[11px] leading-relaxed text-[var(--lab-muted)]">
                 Value types: % rates, ms latency, $ cost, pts score — leave blank for plain counts.
@@ -128,7 +138,7 @@ export function ManageMetrics({
               id="higher_is_better"
               name="higher_is_better"
               defaultValue="true"
-              className="lab-input flex h-11 w-full rounded-lg border border-[var(--lab-line)] bg-[#0d1016] px-3 text-sm"
+              className="lab-input flex h-11 w-full rounded-lg border border-[var(--lab-line)] bg-[var(--lab-panel)] px-3 text-sm"
             >
               <option value="true">Higher is better</option>
               <option value="false">Lower is better</option>
@@ -150,6 +160,54 @@ export function ManageMetrics({
             )}
           </Button>
         </form>
+      </div>
+
+      <div className="border-t border-[var(--lab-line)] px-6 py-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-[var(--lab-ink)]">
+              Delete this model
+            </p>
+            <p className="mt-1 text-sm text-[color-mix(in_srgb,var(--lab-ink)_65%,transparent)]">
+              Permanently delete this model and every logged version.
+            </p>
+          </div>
+          {confirmDelete ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm text-rose-300">Are you sure?</p>
+              <form action={deleteModelAction.bind(null, modelId)}>
+                <PendingSubmitButton
+                  variant="ghost"
+                  size="sm"
+                  pendingLabel="Deleting…"
+                  idleIcon={<Trash2 className="size-3.5" aria-hidden />}
+                  className="bg-rose-500/10 text-rose-200 hover:bg-rose-500/16 hover:text-rose-100"
+                >
+                  Yes, delete
+                </PendingSubmitButton>
+              </form>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setConfirmDelete(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setConfirmDelete(true)}
+              className="text-[var(--lab-muted)] hover:bg-rose-500/10 hover:text-rose-200"
+            >
+              <Trash2 className="size-3.5" aria-hidden />
+              Delete model
+            </Button>
+          )}
+        </div>
       </div>
     </section>
   );

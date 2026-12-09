@@ -1,9 +1,11 @@
 "use client";
 
+import { useState, type CSSProperties } from "react";
 import type { MetricDefinition, RunWithMetrics } from "@/lib/types";
 import {
   countMetrics,
   metricHasData,
+  metricHeading,
   populatedMetrics,
   rateMetrics,
   sortMetricsForFilters,
@@ -16,21 +18,29 @@ export function MetricFilterBar({
   selectedKeys,
   onChange,
   label = "Metrics",
+  compact = false,
+  onHoverKeyChange,
 }: {
   metrics: MetricDefinition[];
   runs: RunWithMetrics[];
   selectedKeys: string[];
   onChange: (keys: string[]) => void;
   label?: string;
+  compact?: boolean;
+  onHoverKeyChange?: (key: string | null) => void;
 }) {
+  const [showEmpty, setShowEmpty] = useState(false);
   const ordered = sortMetricsForFilters(metrics, runs);
-  const allKeys = metrics.map((m) => m.key);
   const withDataKeys = populatedMetrics(metrics, runs).map((m) => m.key);
   const rateKeys = rateMetrics(metrics).map((m) => m.key);
   const countKeys = countMetrics(metrics).map((m) => m.key);
+  const emptyCount = ordered.filter(
+    (metric) => !metricHasData(runs, metric.key),
+  ).length;
+  const visible = ordered.filter(
+    (metric) => showEmpty || metricHasData(runs, metric.key),
+  );
   const selected = new Set(selectedKeys);
-  const allSelected =
-    allKeys.length > 0 && allKeys.every((k) => selected.has(k));
   const noneSelected = selectedKeys.length === 0;
   const withDataSelected =
     withDataKeys.length > 0 &&
@@ -54,27 +64,19 @@ export function MetricFilterBar({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--lab-muted)]">
-          {label}
-          <span className="ml-2 font-medium normal-case tracking-normal text-[var(--lab-ink)]/70">
+    <div
+      className={compact ? "space-y-2.5" : "space-y-3"}
+      onMouseLeave={() => onHoverKeyChange?.(null)}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <p className="text-sm text-[color-mix(in_srgb,var(--lab-ink)_72%,transparent)]">
+          <span className="font-medium text-[var(--lab-ink)]">{label}</span>
+          <span className="ml-2">
             {selectedKeys.length}/{metrics.length} shown
-            {withDataKeys.length < metrics.length
-              ? ` · ${withDataKeys.length} with data`
-              : ""}
+            {emptyCount > 0 ? ` · ${withDataKeys.length} with data` : ""}
           </span>
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="xs"
-            variant={withDataSelected ? "default" : "outline"}
-            disabled={withDataKeys.length === 0 || withDataSelected}
-            onClick={() => onChange(withDataKeys)}
-          >
-            With data
-          </Button>
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
             size="xs"
@@ -82,7 +84,7 @@ export function MetricFilterBar({
             disabled={rateKeys.length === 0 || ratesSelected}
             onClick={() => onChange(rateKeys)}
           >
-            Rates %
+            Rates
           </Button>
           <Button
             type="button"
@@ -96,26 +98,26 @@ export function MetricFilterBar({
           <Button
             type="button"
             size="xs"
-            variant="outline"
-            disabled={allSelected || metrics.length === 0}
-            onClick={() => onChange(allKeys)}
+            variant={withDataSelected ? "default" : "outline"}
+            disabled={withDataKeys.length === 0 || withDataSelected}
+            onClick={() => onChange(withDataKeys)}
           >
-            Select all
+            With data
           </Button>
           <Button
             type="button"
             size="xs"
-            variant="ghost"
+            variant="outline"
             disabled={noneSelected}
             onClick={() => onChange([])}
           >
-            Clear all
+            Clear
           </Button>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {ordered.map((metric) => {
+      <div className="flex flex-wrap gap-1.5">
+        {visible.map((metric) => {
           const on = selected.has(metric.key);
           const hasData = metricHasData(runs, metric.key);
           const swatch = colorForMetric(metrics, metric.key);
@@ -124,35 +126,43 @@ export function MetricFilterBar({
               key={metric.key}
               type="button"
               onClick={() => toggleKey(metric.key)}
+              onMouseEnter={() => onHoverKeyChange?.(metric.key)}
+              onFocus={() => onHoverKeyChange?.(metric.key)}
+              onBlur={() => onHoverKeyChange?.(null)}
               aria-pressed={on}
-              title={hasData ? metric.label : `${metric.label} — no values yet`}
-              className={
-                on
-                  ? "inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition"
-                  : "inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--lab-line)] bg-[var(--lab-panel-2)] px-3 py-1.5 text-xs font-semibold text-[var(--lab-muted)] transition hover:text-[var(--lab-ink)]"
+              title={
+                hasData
+                  ? metricHeading(metric)
+                  : `${metricHeading(metric)} — no values yet`
               }
               style={
+                {
+                  ["--chip-color" as string]: swatch,
+                } as CSSProperties
+              }
+              className={
                 on
-                  ? {
-                      borderColor: `${swatch}73`,
-                      backgroundColor: `${swatch}1f`,
-                      color: swatch,
-                      opacity: hasData ? 1 : 0.55,
-                    }
-                  : { opacity: hasData ? 1 : 0.45 }
+                  ? "lab-chip inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-[var(--lab-teal)] bg-[color-mix(in_srgb,var(--lab-teal)_14%,transparent)] px-2.5 py-1 text-xs font-medium text-[var(--lab-teal)]"
+                  : "lab-chip inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] border border-[var(--lab-line)] bg-[color-mix(in_srgb,var(--lab-panel-2)_55%,transparent)] px-2.5 py-1 text-xs font-medium text-[color-mix(in_srgb,var(--lab-ink)_70%,transparent)] hover:border-[var(--chip-color)] hover:bg-white/[0.05] hover:text-[var(--lab-ink)]"
               }
             >
               <span
-                className="size-2 rounded-full"
-                style={{ backgroundColor: on ? swatch : "#4b5568" }}
+                className="lab-chip__dot size-2 rounded-full"
+                style={{ backgroundColor: swatch }}
               />
-              {metric.label}
-              {!hasData ? (
-                <span className="text-[10px] font-medium opacity-70">empty</span>
-              ) : null}
+              {metricHeading(metric)}
             </button>
           );
         })}
+        {emptyCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => setShowEmpty((value) => !value)}
+            className="inline-flex cursor-pointer items-center rounded-[9px] border border-dashed border-[var(--lab-line)] px-2.5 py-1 text-xs font-medium text-[color-mix(in_srgb,var(--lab-ink)_62%,transparent)] transition hover:text-[var(--lab-ink)]"
+          >
+            {showEmpty ? "Hide empty" : `Show empty (${emptyCount})`}
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -160,18 +170,18 @@ export function MetricFilterBar({
 
 export const FILTER_COLORS = [
   "#2dd4bf",
-  "#fbbf24",
-  "#fb7185",
-  "#60a5fa",
-  "#34d399",
-  "#a78bfa",
-  "#f472b6",
-  "#38bdf8",
-  "#f59e0b",
-  "#4ade80",
-  "#c084fc",
-  "#f43f5e",
-  "#22d3ee",
+  "#c9a227",
+  "#e07a8a",
+  "#6b9fd4",
+  "#5bbf96",
+  "#9b8fd9",
+  "#d48bb0",
+  "#5aa8c9",
+  "#c4893a",
+  "#6bc48a",
+  "#a88fd4",
+  "#d45a72",
+  "#4db8c4",
 ];
 
 /** Stable color per metric key across chart lines and filter chips. */

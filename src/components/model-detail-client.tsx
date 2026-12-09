@@ -1,9 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { motion } from "framer-motion";
-import { deleteModelAction } from "@/lib/actions";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { defaultMetricKeys } from "@/lib/metric-display";
 import type { MetricDefinition, Model, RunWithMetrics } from "@/lib/types";
 import { SiteShell } from "@/components/site-shell";
@@ -12,9 +10,17 @@ import { ProgressChart } from "@/components/progress-chart";
 import { EddDistributionChart } from "@/components/edd-distribution-chart";
 import { VersionHistoryTable } from "@/components/version-history-table";
 import { ManageMetrics } from "@/components/manage-metrics";
-import { MetricFilterBar } from "@/components/metric-filter-bar";
-import { ArrowLeft, Trash2 } from "lucide-react";
-import { PendingSubmitButton } from "@/components/pending-submit-button";
+
+const ENTRANCE_EASE = [0.2, 0.7, 0.2, 1] as const;
+
+const sectionVariants = {
+  hidden: { opacity: 0, y: 12 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.5, ease: ENTRANCE_EASE },
+  },
+};
 
 export function ModelDetailClient({
   model,
@@ -25,7 +31,9 @@ export function ModelDetailClient({
   metrics: MetricDefinition[];
   runs: RunWithMetrics[];
 }) {
+  const reduceMotion = useReducedMotion();
   const [bumpKey, setBumpKey] = useState(0);
+  const [filterPending, startFilterTransition] = useTransition();
   const [selectedKeys, setSelectedKeys] = useState<string[]>(() =>
     defaultMetricKeys(metrics, runs),
   );
@@ -43,50 +51,34 @@ export function ModelDetailClient({
     setBumpKey((k) => k + 1);
   }, []);
 
+  const onSelectedKeysChange = useCallback((keys: string[]) => {
+    startFilterTransition(() => {
+      setSelectedKeys(keys);
+    });
+  }, []);
+
   return (
     <SiteShell
       title={model.name}
       subtitle="Shipment timing board — charts, inline version editing, and metric filters."
-      actions={
-        <form action={deleteModelAction.bind(null, model.id)}>
-          <PendingSubmitButton
-            variant="destructive"
-            size="sm"
-            pendingLabel="Deleting…"
-            idleIcon={<Trash2 className="size-3.5" aria-hidden />}
-          >
-            Delete model
-          </PendingSubmitButton>
-        </form>
-      }
+      backHref="/"
+      backLabel="All models"
     >
       <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="mb-6"
-      >
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 cursor-pointer text-sm font-semibold text-[var(--lab-teal)] hover:underline"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden />
-          All models
-        </Link>
-      </motion.div>
-
-      <motion.div
-        className="flex flex-col gap-8"
-        initial="hidden"
+        className="flex flex-col gap-6"
+        initial={reduceMotion ? false : "hidden"}
         animate="show"
         variants={{
           hidden: {},
-          show: { transition: { staggerChildren: 0.08 } },
+          show: {
+            transition: {
+              staggerChildren: reduceMotion ? 0 : 0.07,
+              delayChildren: reduceMotion ? 0 : 0.05,
+            },
+          },
         }}
       >
-        <motion.div
-          variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
-        >
+        <motion.div variants={sectionVariants}>
           <Scoreboard
             metrics={metrics}
             runs={runs}
@@ -95,47 +87,20 @@ export function ModelDetailClient({
           />
         </motion.div>
 
-        <motion.div
-          variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
-        >
-          <section className="lab-panel p-5 sm:p-6">
-            <div className="mb-4">
-              <h2 className="font-display text-lg font-semibold tracking-tight">
-                Metric filters
-              </h2>
-              <p className="mt-1.5 text-sm text-[var(--lab-muted)]">
-                Defaults to rates that already have values. Chart lines and
-                table columns stay in sync.
-              </p>
-            </div>
-            <MetricFilterBar
-              metrics={metrics}
-              runs={runs}
-              selectedKeys={selectedKeys}
-              onChange={setSelectedKeys}
-              label="Active metrics"
-            />
-          </section>
-        </motion.div>
-
-        <motion.div
-          variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
-        >
+        <motion.div variants={sectionVariants}>
           <EddDistributionChart runs={runs} />
         </motion.div>
 
-        <motion.div
-          variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
-        >
+        <motion.div variants={sectionVariants}>
           <ProgressChart
             runs={runs}
             metrics={metrics}
             selectedKeys={selectedKeys}
+            onSelectedKeysChange={onSelectedKeysChange}
+            updating={filterPending}
           />
         </motion.div>
-        <motion.div
-          variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
-        >
+        <motion.div variants={sectionVariants}>
           <VersionHistoryTable
             modelId={model.id}
             metrics={metrics}
@@ -144,9 +109,7 @@ export function ModelDetailClient({
             onImproved={onImproved}
           />
         </motion.div>
-        <motion.div
-          variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
-        >
+        <motion.div variants={sectionVariants}>
           <ManageMetrics modelId={model.id} metrics={metrics} />
         </motion.div>
       </motion.div>

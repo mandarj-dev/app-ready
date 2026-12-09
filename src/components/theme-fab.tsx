@@ -2,14 +2,38 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Palette, X } from "lucide-react";
+import {
+  CloudSun,
+  Flower2,
+  Gauge,
+  Heart,
+  Leaf,
+  Moon,
+  Palette,
+  Snowflake,
+  Sun,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { useTheme } from "next-themes";
 import {
   COLOR_THEMES,
   THEME_SEASONAL_LINK,
   type ColorThemeId,
+  type ThemeIconId,
 } from "@/lib/themes";
 import { setSeasonalEffect } from "@/components/seasonal-fx";
+
+const THEME_ICONS: Record<ThemeIconId, LucideIcon> = {
+  gauge: Gauge,
+  sun: Sun,
+  flower: Flower2,
+  "sun-haze": CloudSun,
+  leaf: Leaf,
+  snowflake: Snowflake,
+  moon: Moon,
+  heart: Heart,
+};
 
 export function ThemeFab() {
   const { theme, setTheme, resolvedTheme } = useTheme();
@@ -45,8 +69,10 @@ export function ThemeFab() {
   }, [open]);
 
   const active = mounted ? theme ?? resolvedTheme ?? "ops" : "ops";
-  const activeSwatch =
-    COLOR_THEMES.find((item) => item.id === active)?.swatch ?? "#2dd4bf";
+  const activeTheme = COLOR_THEMES.find((item) => item.id === active);
+  const ActiveIcon = activeTheme
+    ? THEME_ICONS[activeTheme.icon]
+    : Palette;
 
   function pickTheme(id: ColorThemeId) {
     setTheme(id);
@@ -67,24 +93,24 @@ export function ThemeFab() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-auto w-[min(18.5rem,calc(100vw-2.5rem))] origin-bottom-right rounded-2xl border border-[var(--lab-line)] bg-[var(--lab-panel)]/95 p-3 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.75)] backdrop-blur-md"
+            className="pointer-events-auto w-[min(18.5rem,calc(100vw-2.5rem))] origin-bottom-right rounded-[13px] border border-[var(--lab-line)] bg-[var(--lab-panel)] p-3"
             role="dialog"
             aria-label="Theme and seasonal effects"
           >
-            <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lab-muted)]">
-                  Look &amp; weather
-                </p>
-                <p className="mt-0.5 text-[11px] leading-snug text-[var(--lab-muted)]">
-                  Season themes bring petals, sun, leaves, or snow.
-                </p>
-              </div>
+            <div className="mb-2.5 px-0.5">
+              <p className="text-sm font-medium text-[var(--lab-ink)]">
+                Look &amp; weather
+              </p>
+              <p className="mt-0.5 text-xs leading-snug text-[var(--lab-muted)]">
+                Soft atmospheres — season picks add gentle petals, haze, leaves,
+                or snow.
+              </p>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {COLOR_THEMES.map((item) => {
                 const on = active === item.id;
                 const linked = THEME_SEASONAL_LINK[item.id];
+                const Icon = THEME_ICONS[item.icon];
                 return (
                   <button
                     key={item.id}
@@ -97,18 +123,19 @@ export function ThemeFab() {
                     }
                     className={
                       on
-                        ? "flex items-center gap-2 rounded-xl border border-[rgba(45,212,191,0.45)] bg-[rgba(45,212,191,0.12)] px-2.5 py-2.5 text-left text-xs font-semibold text-[var(--lab-teal)]"
-                        : "flex items-center gap-2 rounded-xl border border-[var(--lab-line)] bg-[var(--lab-panel-2)] px-2.5 py-2.5 text-left text-xs font-medium text-[var(--lab-muted)] transition hover:border-[rgba(45,212,191,0.35)] hover:text-[var(--lab-ink)]"
+                        ? "flex items-center gap-2.5 rounded-[9px] border border-[var(--lab-teal)] bg-[color-mix(in_srgb,var(--lab-teal)_14%,transparent)] px-2.5 py-2.5 text-left text-xs font-medium text-[var(--lab-teal)]"
+                        : "flex items-center gap-2.5 rounded-[9px] border border-[var(--lab-line)] bg-[color-mix(in_srgb,var(--lab-panel-2)_55%,transparent)] px-2.5 py-2.5 text-left text-xs font-medium text-[var(--lab-muted)] transition hover:border-[color-mix(in_srgb,var(--lab-ink)_25%,transparent)] hover:text-[var(--lab-ink)]"
                     }
                   >
-                    <span
-                      className="size-2.5 shrink-0 rounded-full ring-1 ring-black/25"
-                      style={{ backgroundColor: item.swatch }}
+                    <Icon
+                      className="size-4 shrink-0"
+                      style={{ color: on ? undefined : item.swatch }}
+                      aria-hidden
                     />
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     {linked !== "off" ? (
-                      <span className="shrink-0 text-[9px] font-bold uppercase tracking-wide text-[var(--lab-muted)] opacity-80">
-                        FX
+                      <span className="shrink-0 text-[10px] text-[var(--lab-muted)] opacity-70">
+                        fx
                       </span>
                     ) : null}
                   </button>
@@ -124,14 +151,9 @@ export function ThemeFab() {
         aria-label={open ? "Close theme picker" : "Open theme picker"}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="pointer-events-auto relative flex size-12 items-center justify-center rounded-full border border-[rgba(45,212,191,0.4)] bg-[var(--lab-teal)] text-[var(--primary-foreground)] shadow-[0_12px_32px_-12px_rgba(45,212,191,0.9)] outline-none transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-[var(--lab-teal)]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#090b0f] active:scale-[0.96] sm:size-14"
+        className="pointer-events-auto relative flex size-11 items-center justify-center rounded-lg border border-[color-mix(in_srgb,var(--lab-teal)_40%,transparent)] bg-[var(--lab-teal)] text-[var(--primary-foreground)] outline-none transition hover:-translate-y-px hover:brightness-110 focus-visible:ring-2 focus-visible:ring-[var(--lab-teal)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] sm:size-12"
         whileTap={{ scale: 0.94 }}
       >
-        <span
-          className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-[var(--lab-panel)]"
-          style={{ backgroundColor: activeSwatch }}
-          aria-hidden
-        />
         <AnimatePresence mode="wait" initial={false}>
           {open ? (
             <motion.span
@@ -145,13 +167,13 @@ export function ThemeFab() {
             </motion.span>
           ) : (
             <motion.span
-              key="palette"
+              key="active-theme"
               initial={{ opacity: 0, rotate: 45 }}
               animate={{ opacity: 1, rotate: 0 }}
               exit={{ opacity: 0, rotate: -45 }}
               transition={{ duration: 0.15 }}
             >
-              <Palette className="size-5" strokeWidth={2.25} />
+              <ActiveIcon className="size-5" strokeWidth={2.25} />
             </motion.span>
           )}
         </AnimatePresence>

@@ -1,5 +1,5 @@
-import { RouteLoading } from "@/components/route-loading";
+import { DeskSkeleton } from "@/components/skeletons";
 
 export default function Loading() {
-  return <RouteLoading label="Loading command desk…" />;
+  return <DeskSkeleton />;
 }

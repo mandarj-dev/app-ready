@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { ensureDemoSeed, listModelCards } from "@/lib/data";
 import { SiteShell } from "@/components/site-shell";
 import { CreateModelForm } from "@/components/create-model-form";
+import { TransitionLink } from "@/components/transition-link";
 import { ACCENTS } from "@/lib/types";
 
 export const instant = false;
@@ -46,13 +46,16 @@ export default async function HomePage() {
 
       <div className="mb-6 flex flex-wrap gap-3">
         {models.map((model) => (
-          <Link
+          <TransitionLink
             key={model.id}
             href={`/models/${model.id}`}
-            className="min-w-[168px] rounded-xl border border-[var(--lab-line)] bg-[var(--lab-panel)] px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-[rgba(45,212,191,0.45)] hover:bg-[rgba(45,212,191,0.08)]"
+            className="lab-panel lab-panel--interactive min-w-[11.5rem] px-4 py-3.5"
+            pendingClassName="border-[color-mix(in_srgb,var(--lab-teal)_40%,transparent)]"
           >
-            <strong className="block text-sm font-bold">{model.name}</strong>
-            <span className="mt-1 block text-xs font-medium text-[var(--lab-muted)]">
+            <strong className="block text-[0.9375rem] font-semibold tracking-tight">
+              {model.name}
+            </strong>
+            <span className="mt-1.5 block text-sm text-[var(--lab-muted)]">
               {model.within1dPct == null
                 ? "No runs yet"
                 : `${model.within1dPct.toFixed(1)}% within 1d · ${
@@ -65,7 +68,7 @@ export default async function HomePage() {
                           : "new"
                   }`}
             </span>
-          </Link>
+          </TransitionLink>
         ))}
         {models.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[var(--lab-line)] px-4 py-3.5 text-sm text-[var(--lab-muted)]">
@@ -89,12 +92,12 @@ export default async function HomePage() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-sm">
                 <thead>
-                  <tr className="text-left text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--lab-muted)]">
-                    <th className="px-6 py-4">Model</th>
-                    <th className="px-6 py-4">Latest match %</th>
-                    <th className="px-6 py-4">Trend</th>
-                    <th className="px-6 py-4">Runs</th>
-                    <th className="px-6 py-4" />
+                  <tr className="text-left text-sm font-medium text-[color-mix(in_srgb,var(--lab-ink)_65%,transparent)]">
+                    <th className="px-6 py-3.5">Model</th>
+                    <th className="px-6 py-3.5">Latest match %</th>
+                    <th className="px-6 py-3.5">Trend</th>
+                    <th className="px-6 py-3.5">Runs</th>
+                    <th className="px-6 py-3.5" />
                   </tr>
                 </thead>
                 <tbody>
@@ -116,24 +119,24 @@ export default async function HomePage() {
                           : `${model.latestMatchPct.toFixed(1)}%`}
                       </td>
                       <td className="px-6 py-4">
-                        <span className="inline-flex rounded-lg bg-[rgba(52,211,153,0.12)] px-2.5 py-1 text-[11px] font-bold text-[var(--lab-lime)]">
+                        <span className="text-sm text-[var(--lab-muted)]">
                           {model.trend === "up"
-                            ? "↑ Climbing"
+                            ? "Climbing"
                             : model.trend === "down"
-                              ? "↓ Dipping"
+                              ? "Dipping"
                               : model.trend === "flat"
-                                ? "→ Steady"
+                                ? "Steady"
                                 : "New"}
                         </span>
                       </td>
                       <td className="px-6 py-4 tabular-nums">{model.runCount}</td>
                       <td className="px-6 py-4 text-right">
-                        <Link
+                        <TransitionLink
                           href={`/models/${model.id}`}
                           className="text-sm font-semibold text-[var(--lab-teal)] hover:underline"
                         >
                           Open
-                        </Link>
+                        </TransitionLink>
                       </td>
                     </tr>
                   ))}
@@ -161,20 +164,18 @@ function Kpi({
   warn?: boolean;
 }) {
   return (
-    <div className="lab-panel px-5 py-5 transition hover:-translate-y-0.5">
-      <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--lab-muted)]">
-        {label}
+    <div className="lab-panel lab-kpi">
+      <div>
+        <p className="lab-kpi__value">{value}</p>
+        <p className="lab-kpi__label mt-1.5">{label}</p>
       </div>
-      <div className="font-display mt-3 text-[28px] font-bold tracking-tight tabular-nums">
-        {value}
-      </div>
-      <div
-        className={`mt-2 text-xs font-semibold ${
-          warn ? "text-[var(--lab-amber)]" : "text-[var(--lab-lime)]"
+      <p
+        className={`lab-kpi__meta ${
+          warn ? "text-[var(--lab-amber)]" : ""
         }`}
       >
         {delta}
-      </div>
+      </p>
     </div>
   );
 }

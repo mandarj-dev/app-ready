@@ -4,8 +4,12 @@ import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { EChartsOption } from "echarts";
 import type { MetricDefinition, RunWithMetrics } from "@/lib/types";
-import { formatMetricValue } from "@/lib/metric-display";
-import { FILTER_COLORS, colorForMetric } from "@/components/metric-filter-bar";
+import { formatMetricValue, metricHeading } from "@/lib/metric-display";
+import {
+  FILTER_COLORS,
+  MetricFilterBar,
+  colorForMetric,
+} from "@/components/metric-filter-bar";
 
 const ReactECharts = dynamic(() => import("echarts-for-react"), { ssr: false });
 
@@ -32,12 +36,17 @@ export function ProgressChart({
   runs,
   metrics,
   selectedKeys,
+  onSelectedKeysChange,
+  updating = false,
 }: {
   runs: RunWithMetrics[];
   metrics: MetricDefinition[];
   selectedKeys: string[];
+  onSelectedKeysChange?: (keys: string[]) => void;
+  updating?: boolean;
 }) {
   const [chartType, setChartType] = useState<ChartType>("line");
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
   const activeMetrics = useMemo(
     () => metrics.filter((m) => selectedKeys.includes(m.key)),
@@ -46,7 +55,7 @@ export function ProgressChart({
 
   const option = useMemo<EChartsOption>(() => {
     const versions = runs.map((r) => r.version_label);
-    const textStyle = { color: "#8b93a7" };
+    const textStyle = { color: "#b8c0d0" };
     const axisLine = { lineStyle: { color: "#343b4d" } };
     const splitLine = { lineStyle: { color: "#262b38" } };
 
@@ -57,14 +66,14 @@ export function ProgressChart({
           text: "Select metrics above to plot",
           left: "center",
           top: "middle",
-          textStyle: { color: "#8b93a7", fontSize: 14, fontWeight: 500 },
+          textStyle: { color: "#b8c0d0", fontSize: 14, fontWeight: 500 },
         },
       };
     }
 
     if (chartType === "radar") {
       const indicators = activeMetrics.map((m) => ({
-        name: m.label,
+        name: metricHeading(m),
         max:
           Math.max(
             1,
@@ -112,7 +121,7 @@ export function ProgressChart({
         },
         yAxis: {
           type: "category",
-          data: activeMetrics.map((m) => m.label),
+          data: activeMetrics.map((m) => metricHeading(m)),
           splitArea: { show: true },
           axisLabel: textStyle,
         },
@@ -124,7 +133,7 @@ export function ProgressChart({
           left: "center",
           bottom: 0,
           textStyle,
-          inRange: { color: ["#0d1016", "#134e4a", "#2dd4bf"] },
+          inRange: { color: ["#1a2230", "#2a4a52", "#5eead4"] },
         },
         series: [
           {
@@ -132,7 +141,7 @@ export function ProgressChart({
             data,
             label: { show: true, color: "#eef2f7", fontSize: 10 },
             emphasis: {
-              itemStyle: { shadowBlur: 8, shadowColor: "rgba(0,0,0,0.4)" },
+              itemStyle: { borderWidth: 1 },
             },
           },
         ],
@@ -203,9 +212,12 @@ export function ProgressChart({
     const leftUnit = units[0];
     const rightUnit = units[1];
 
+    const highlighting = Boolean(hoveredKey);
     const series = activeMetrics.map((metric, i) => {
       const color = colorForMetric(metrics, metric.key);
-      const seriesName = `${metric.label}${metric.unit ? ` (${metric.unit})` : ""}`;
+      const seriesName = metric.unit
+        ? `${metricHeading(metric)} (${metric.unit})`
+        : metricHeading(metric);
       const yAxisIndex =
         useDualAxis && (metric.unit || "value") === rightUnit ? 1 : 0;
       const isBar =
@@ -215,16 +227,24 @@ export function ProgressChart({
       const points = runs.map((r) =>
         r.metrics[metric.key] == null ? null : r.metrics[metric.key],
       );
+      const focused = !highlighting || hoveredKey === metric.key;
+      const dimmed = highlighting && hoveredKey !== metric.key;
 
       if (isBar) {
         return {
           name: seriesName,
           type: "bar" as const,
           data: points,
-          itemStyle: { color, borderRadius: [4, 4, 0, 0] },
+          itemStyle: {
+            color,
+            borderRadius: [3, 3, 0, 0],
+            opacity: dimmed ? 0.25 : 1,
+          },
           yAxisIndex,
           animationDuration: 700,
-          barMaxWidth: 28,
+          animationEasing: "cubicOut",
+          barMaxWidth: 26,
+          z: focused ? 3 : 1,
         };
       }
 
@@ -232,18 +252,32 @@ export function ProgressChart({
         name: seriesName,
         type: "line" as const,
         data: points,
-        itemStyle: { color },
-        lineStyle: { width: 2.5, color },
+        itemStyle: { color, opacity: dimmed ? 0.25 : 1 },
+        lineStyle: {
+          width: focused && highlighting ? 3 : 2,
+          color,
+          opacity: dimmed ? 0.25 : 1,
+        },
         symbol: "circle",
-        symbolSize: 8,
+        symbolSize: focused && highlighting ? 8 : 6,
         showSymbol: true,
         connectNulls: false,
-        smooth: 0.35,
+        smooth: 0.2,
         yAxisIndex,
         animationDuration: 700,
-        emphasis: { focus: "series" as const },
+        animationEasing: "cubicOut",
+        z: focused ? 3 : 1,
+        emphasis: {
+          focus: "series" as const,
+          lineStyle: { width: 2.75 },
+        },
         ...(isArea
-          ? { areaStyle: { opacity: 0.14, color } }
+          ? {
+              areaStyle: {
+                opacity: dimmed ? 0.03 : 0.08,
+                color,
+              },
+            }
           : { areaStyle: undefined }),
       };
     });
@@ -251,11 +285,28 @@ export function ProgressChart({
     return {
       backgroundColor: "transparent",
       textStyle,
+      animationDuration: 700,
+      animationEasing: "cubicOut",
       tooltip: {
         trigger: "axis",
+        axisPointer: {
+          type: "cross",
+          snap: true,
+          lineStyle: {
+            color: "rgba(45, 212, 191, 0.45)",
+            width: 1,
+            type: "solid",
+          },
+          crossStyle: {
+            color: "rgba(45, 212, 191, 0.35)",
+            width: 1,
+          },
+          label: { backgroundColor: "#1b2130" },
+        },
         backgroundColor: "rgba(18,21,28,0.95)",
         borderColor: "#343b4d",
         textStyle: { color: "#eef2f7" },
+        transitionDuration: 0.12,
         valueFormatter: (value: unknown) => {
           if (value == null || value === "") return "—";
           return String(value);
@@ -280,6 +331,7 @@ export function ProgressChart({
         axisLabel: textStyle,
         axisLine,
         boundaryGap: chartType === "bar",
+        axisPointer: { show: true },
       },
       yAxis: useDualAxis
         ? [
@@ -326,11 +378,11 @@ export function ProgressChart({
           },
       series,
     };
-  }, [runs, activeMetrics, chartType, metrics]);
+  }, [runs, activeMetrics, chartType, metrics, hoveredKey]);
 
   if (runs.length === 0) {
     return (
-      <div className="flex h-80 items-center justify-center rounded-2xl border border-dashed border-[var(--lab-line)] bg-[var(--lab-panel)] px-6">
+      <div className="flex h-80 items-center justify-center rounded-[13px] border border-dashed border-[var(--lab-line)] bg-[var(--lab-panel)] px-6">
         <p className="max-w-sm text-center text-[var(--lab-muted)]">
           No versions yet — open the drawer to log shipment metrics and the
           chart lights up.
@@ -340,23 +392,28 @@ export function ProgressChart({
   }
 
   return (
-    <section className="lab-panel p-6">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+    <section
+      className={`lab-panel lab-panel--interactive p-5 sm:p-6 transition-opacity duration-150 ${
+        updating ? "opacity-80" : "opacity-100"
+      }`}
+      aria-busy={updating || undefined}
+    >
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 className="font-display text-lg font-semibold tracking-tight">
             Progress board
           </h2>
-          <p className="mt-1.5 text-sm text-[var(--lab-muted)]">
-            One line per filtered metric. Gaps stay open where a version has no
-            value.
+          <p className="mt-1.5 text-sm text-[color-mix(in_srgb,var(--lab-ink)_72%,transparent)]">
+            Defaults to rates that already have values. Hover a chip to highlight
+            its line — gaps stay open where a version has no value.
           </p>
         </div>
-        <label className="flex items-center gap-3 text-sm text-[var(--lab-muted)]">
+        <label className="flex items-center gap-3 text-sm text-[color-mix(in_srgb,var(--lab-ink)_72%,transparent)]">
           Chart type
           <select
             value={chartType}
             onChange={(e) => setChartType(e.target.value as ChartType)}
-            className="lab-input h-10 min-w-[8.5rem] cursor-pointer rounded-lg border border-[var(--lab-line)] bg-[#0d1016] px-3 text-[var(--lab-ink)]"
+            className="lab-input h-10 min-w-[8.5rem] cursor-pointer rounded-lg border border-[var(--lab-line)] bg-[var(--lab-panel)] px-3 text-[var(--lab-ink)]"
           >
             {CHART_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -367,7 +424,21 @@ export function ProgressChart({
         </label>
       </div>
 
-      <div className="h-[26rem] w-full rounded-xl border border-[var(--lab-line)] bg-[var(--lab-panel-2)] p-3 sm:p-4">
+      {onSelectedKeysChange ? (
+        <div className="mb-4 border-b border-[var(--lab-line)] pb-4">
+          <MetricFilterBar
+            metrics={metrics}
+            runs={runs}
+            selectedKeys={selectedKeys}
+            onChange={onSelectedKeysChange}
+            onHoverKeyChange={setHoveredKey}
+            label="Active metrics"
+            compact
+          />
+        </div>
+      ) : null}
+
+      <div className="h-[26rem] w-full rounded-[13px] border border-[var(--lab-line)] bg-[var(--lab-panel-2)] p-3 sm:p-4">
         <ReactECharts
           option={option}
           style={{ height: "100%", width: "100%" }}

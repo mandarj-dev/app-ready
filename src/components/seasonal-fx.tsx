@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import {
   SEASONAL_EFFECTS,
+  SEASONAL_FX_PRESET,
   SEASONAL_STORAGE_KEY,
   type SeasonalEffectId,
 } from "@/lib/themes";
@@ -26,10 +27,16 @@ function readEffect(): SeasonalEffectId {
 export function SeasonalFx() {
   const [effect, setEffect] = useState<SeasonalEffectId>("off");
   const [ready, setReady] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
     setEffect(readEffect());
     setReady(true);
+
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduceMotion(media.matches);
+    const onMotion = () => setReduceMotion(media.matches);
+    media.addEventListener("change", onMotion);
 
     function onStorage(event: StorageEvent) {
       if (event.key === SEASONAL_STORAGE_KEY) {
@@ -42,15 +49,18 @@ export function SeasonalFx() {
     window.addEventListener("storage", onStorage);
     window.addEventListener("model-lab-seasonal", onCustom);
     return () => {
+      media.removeEventListener("change", onMotion);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("model-lab-seasonal", onCustom);
     };
   }, []);
 
-  if (!ready || effect === "off") return null;
+  if (!ready || effect === "off" || reduceMotion) return null;
 
   const config = SEASONAL_EFFECTS.find((e) => e.id === effect);
   if (!config) return null;
+
+  const preset = SEASONAL_FX_PRESET[effect];
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[1] overflow-hidden">
@@ -58,9 +68,9 @@ export function SeasonalFx() {
         {...(config.theme
           ? { theme: config.theme, disableAutoDetect: true }
           : { disableAutoDetect: false })}
-        intensity={35}
-        particleCount={28}
-        opacity={0.55}
+        intensity={preset.intensity}
+        particleCount={preset.particleCount}
+        opacity={preset.opacity}
         zIndex={1}
         hemisphere="northern"
       />

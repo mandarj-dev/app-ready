@@ -172,6 +172,24 @@ async function migrateAccuracyToWithin1d(modelId: string): Promise<void> {
   ]);
 }
 
+/** Keep stock metric direction + labels aligned with DEFAULT_METRICS. */
+async function syncDefaultMetricDefs(modelId: string): Promise<void> {
+  for (const metric of DEFAULT_METRICS) {
+    await sql(
+      `update metric_definitions
+       set higher_is_better = $1, label = $2, unit = $3
+       where model_id = $4 and key = $5`,
+      [
+        metric.higher_is_better,
+        metric.label,
+        metric.unit,
+        modelId,
+        metric.key,
+      ],
+    );
+  }
+}
+
 /** Ensure shipment default metrics exist on a model (idempotent). */
 export async function ensureDefaultMetrics(modelId: string): Promise<MetricDefinition[]> {
   await migrateAccuracyToWithin1d(modelId);
@@ -195,6 +213,7 @@ export async function ensureDefaultMetrics(modelId: string): Promise<MetricDefin
       ],
     );
   }
+  await syncDefaultMetricDefs(modelId);
   return (await listMetrics(modelId)).filter(
     (m) => m.key !== ACCURACY_ALIAS_KEY,
   );

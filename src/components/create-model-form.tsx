@@ -24,34 +24,24 @@ export function CreateModelForm() {
       </div>
       <div className="flex flex-col gap-5 px-6 py-6">
         <div className="space-y-2">
-          <Label
-            htmlFor="name"
-            className="text-[11px] uppercase tracking-[0.05em] text-[var(--lab-muted)]"
-          >
-            Name
-          </Label>
+          <Label htmlFor="name">Name</Label>
           <Input
             id="name"
             name="name"
             required
             disabled={pending}
             placeholder="e.g. Retrieval Scout"
-            className="lab-input h-11 border-[var(--lab-line)] bg-[#0d1016]"
+            className="lab-input h-11 border-[var(--lab-line)] bg-[var(--lab-panel)]"
           />
         </div>
         <div className="space-y-2">
-          <Label
-            htmlFor="accent"
-            className="text-[11px] uppercase tracking-[0.05em] text-[var(--lab-muted)]"
-          >
-            Accent
-          </Label>
+          <Label htmlFor="accent">Accent</Label>
           <select
             id="accent"
             name="accent"
             defaultValue="teal"
             disabled={pending}
-            className="lab-input flex h-11 w-full rounded-lg border border-[var(--lab-line)] bg-[#0d1016] px-3 text-sm"
+            className="lab-input flex h-11 w-full rounded-lg border border-[var(--lab-line)] bg-[var(--lab-panel)] px-3 text-sm"
           >
             {ACCENTS.map((a) => (
               <option key={a.key} value={a.key}>

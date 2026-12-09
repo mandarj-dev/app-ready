@@ -11,6 +11,7 @@ import {
   applyMetricFormulas,
   partitionSumLabel,
 } from "@/lib/metric-formulas";
+import { metricHeading } from "@/lib/metric-display";
 import { ENCOURAGEMENTS, type MetricDefinition, type RunWithMetrics } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -143,7 +144,7 @@ export function RunDrawerForm({
         className="absolute inset-0 cursor-pointer bg-black/50 backdrop-blur-[2px]"
         onClick={onClose}
       />
-      <aside className="relative z-10 flex h-full w-full max-w-md animate-in slide-in-from-right duration-300 flex-col border-l border-[var(--lab-line)] bg-[var(--lab-panel)] shadow-2xl">
+      <aside className="relative z-10 flex h-full w-full max-w-md animate-in slide-in-from-right duration-300 flex-col border-l border-[rgba(255,255,255,0.1)] bg-[var(--lab-panel)]">
         <div className="border-b border-[var(--lab-line)] px-6 py-5">
           <h2 className="font-display text-lg font-semibold tracking-tight">
             {editing ? "Edit version" : "Add version"}
@@ -161,7 +162,7 @@ export function RunDrawerForm({
               value={version}
               onChange={(e) => setVersion(e.target.value)}
               placeholder="v0.4"
-              className="lab-input h-11 cursor-text border-[var(--lab-line)] bg-[#0d1016]"
+              className="lab-input h-11 cursor-text border-[var(--lab-line)] bg-[var(--lab-panel)]"
             />
           </div>
 
@@ -173,7 +174,7 @@ export function RunDrawerForm({
 
           {grouped.map((group) => (
             <div key={group.title} className="space-y-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--lab-muted)]">
+              <p className="text-sm font-medium text-[var(--lab-ink)]">
                 {group.title}
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -183,7 +184,7 @@ export function RunDrawerForm({
                   return (
                     <div key={metric.key} className="space-y-2">
                       <Label htmlFor={`drawer-${metric.key}`}>
-                        {metric.label}
+                        {metricHeading(metric)}
                         {metric.unit ? ` (${metric.unit})` : ""}
                         {computed ? " · auto" : residual ? " · residual" : ""}
                       </Label>
@@ -208,7 +209,7 @@ export function RunDrawerForm({
                             applyMetricFormulas({ ...v, [key]: value }, key),
                           );
                         }}
-                        className={`lab-input h-11 border-[var(--lab-line)] bg-[#0d1016] ${
+                        className={`lab-input h-11 border-[var(--lab-line)] bg-[var(--lab-panel)] ${
                           computed ? "cursor-default opacity-80" : "cursor-text"
                         }`}
                       />
@@ -226,7 +227,7 @@ export function RunDrawerForm({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="What changed?"
-              className="lab-input h-11 cursor-text border-[var(--lab-line)] bg-[#0d1016]"
+              className="lab-input h-11 cursor-text border-[var(--lab-line)] bg-[var(--lab-panel)]"
             />
           </div>
         </div>

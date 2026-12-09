@@ -1,18 +1,19 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ACCURACY_ALIAS_KEY,
-  bestForMetric,
+  computeMetricDelta,
+  deltaTextClass,
+  formatMetricDelta,
   formatMetricValue,
-  gradeLabel,
-  gradeMetricValue,
-  gradeSurfaceClass,
-  gradeTextClass,
   metricHasData,
+  metricHeading,
   populatedMetrics,
-  selectBestVersion,
 } from "@/lib/metric-display";
+import { previousRun } from "@/lib/edd-distribution";
+import { useCountUp } from "@/hooks/use-count-up";
+import { usePointerSpotlight } from "@/hooks/use-pointer-spotlight";
 import type { MetricDefinition, RunWithMetrics } from "@/lib/types";
 
 const FEATURED_KEYS = [
@@ -22,6 +23,8 @@ const FEATURED_KEYS = [
   "late_pct",
   "shipment_volume",
 ];
+
+const ENTRANCE_EASE = [0.2, 0.7, 0.2, 1] as const;
 
 export function Scoreboard({
   metrics,
@@ -34,7 +37,13 @@ export function Scoreboard({
   bumpKey: number;
   selectedKeys?: string[];
 }) {
-  const bestVersion = selectBestVersion(runs);
+  const reduceMotion = useReducedMotion();
+  const newestFirst = [...runs].sort(
+    (a, b) =>
+      new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime(),
+  );
+  const latest = newestFirst[0] ?? null;
+  const previous = latest ? previousRun(newestFirst, latest.id) : null;
   const usableMetrics = metrics.filter((m) => m.key !== ACCURACY_ALIAS_KEY);
 
   const featured = FEATURED_KEYS.map((key) =>
@@ -63,9 +72,9 @@ export function Scoreboard({
           ? populated
           : usableMetrics.slice(0, 5);
 
-  if (display.length === 0 || !bestVersion) {
+  if (display.length === 0 || !latest) {
     return (
-      <div className="lab-panel px-5 py-8 text-center text-sm text-[var(--lab-muted)]">
+      <div className="lab-panel px-5 py-8 text-center text-sm text-[color-mix(in_srgb,var(--lab-ink)_72%,transparent)]">
         No scored metrics yet — log a version to populate the board.
       </div>
     );
@@ -73,68 +82,117 @@ export function Scoreboard({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 px-1">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--lab-muted)]">
-            Top KPIs
-          </p>
-          <p className="mt-1 text-sm text-[var(--lab-muted)]">
-            Values from the best version — highest Match %, then lowest Late %.
-            Points are color-graded vs your run range.
-          </p>
-        </div>
-        <p className="rounded-lg border border-[rgba(45,212,191,0.35)] bg-[rgba(45,212,191,0.1)] px-3 py-1.5 text-sm font-semibold text-[var(--lab-teal)]">
-          Selected: {bestVersion.version_label}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <p className="max-w-xl text-sm text-[color-mix(in_srgb,var(--lab-ink)_72%,transparent)]">
+          Latest version vs the one before it — deltas show whether the change
+          helped for each metric.
+        </p>
+        <p className="text-sm text-[color-mix(in_srgb,var(--lab-ink)_72%,transparent)]">
+          <span className="text-[var(--lab-ink)]">{latest.version_label}</span>
+          {previous ? (
+            <span className="text-[var(--lab-muted)]">
+              {" "}
+              vs {previous.version_label}
+            </span>
+          ) : null}
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {display.map((metric, index) => {
-          const selectedValue = bestVersion.metrics[metric.key];
-          const best = bestForMetric(runs, metric);
-          const peers = runs.map((r) => r.metrics[metric.key]);
-          const grade = gradeMetricValue(selectedValue, metric, peers);
+          const selectedValue = latest.metrics[metric.key];
+          const previousValue = previous?.metrics[metric.key];
+          const delta = computeMetricDelta(
+            selectedValue,
+            previousValue,
+            metric,
+          );
           return (
-            <motion.div
+            <KpiCard
               key={`${metric.id}-${bumpKey}`}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                type: "spring",
-                stiffness: 360,
-                damping: 24,
-                delay: index * 0.05,
-              }}
-              className={`lab-panel px-5 py-5 ${gradeSurfaceClass(grade)}`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--lab-muted)]">
-                  {metric.label}
-                  {metric.unit ? ` · ${metric.unit}` : ""}
-                </p>
-                {grade !== "neutral" ? (
-                  <span
-                    className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${gradeTextClass(grade)}`}
-                  >
-                    {gradeLabel(grade)}
-                  </span>
-                ) : null}
-              </div>
-              <p
-                className={`font-display mt-3 text-[28px] font-bold tracking-tight tabular-nums ${gradeTextClass(grade)}`}
-              >
-                {formatMetricValue(selectedValue, metric.unit)}
-              </p>
-              <p className="mt-2 text-sm font-semibold text-[var(--lab-muted)]">
-                Best ever:{" "}
-                <span className="text-[var(--lab-lime)]">
-                  {formatMetricValue(best, metric.unit)}
-                </span>
-              </p>
-            </motion.div>
+              metric={metric}
+              value={selectedValue}
+              delta={delta}
+              previousLabel={previous?.version_label}
+              index={index}
+              bumpKey={bumpKey}
+              reduceMotion={Boolean(reduceMotion)}
+            />
           );
         })}
       </div>
     </div>
+  );
+}
+
+function KpiCard({
+  metric,
+  value,
+  delta,
+  previousLabel,
+  index,
+  bumpKey,
+  reduceMotion,
+}: {
+  metric: MetricDefinition;
+  value: number | null | undefined;
+  delta: ReturnType<typeof computeMetricDelta>;
+  previousLabel?: string;
+  index: number;
+  bumpKey: number;
+  reduceMotion: boolean;
+}) {
+  const counted = useCountUp(value, 800, bumpKey);
+  const spotlight = usePointerSpotlight();
+  const nudge =
+    delta && delta.delta !== 0
+      ? delta.delta > 0
+        ? "-2px"
+        : "2px"
+      : "0px";
+
+  return (
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: 0.5,
+        ease: ENTRANCE_EASE,
+        delay: reduceMotion ? 0 : index * 0.07,
+      }}
+      onMouseMove={spotlight.onMouseMove}
+      style={spotlight.style}
+      className="lab-panel lab-panel--interactive lab-panel--spotlight lab-kpi"
+    >
+      <div>
+        <p className="lab-kpi__value">
+          {formatMetricValue(counted, metric.unit)}
+        </p>
+        <p className="lab-kpi__label mt-1.5">
+          {metricHeading(metric)}
+          {metric.unit ? (
+            <span className="text-[var(--lab-muted)]"> · {metric.unit}</span>
+          ) : null}
+        </p>
+      </div>
+      <p
+        className={`lab-kpi__meta ${
+          delta ? deltaTextClass(delta.improved) : ""
+        }`}
+      >
+        {delta && previousLabel ? (
+          <span
+            className="lab-delta-nudge"
+            style={{ ["--nudge" as string]: nudge }}
+          >
+            {formatMetricDelta(delta, metric.unit, previousLabel)}
+          </span>
+        ) : previousLabel ? (
+          `No prior ${metricHeading(metric).toLowerCase()}`
+        ) : (
+          "First version logged"
+        )}
+      </p>
+    </motion.div>
   );
 }

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { HalftoneRimDiscs } from "@/components/halftone-rim-discs";
+import { ThemeAtmosphere } from "@/components/theme-atmosphere";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SeasonalFx } from "@/components/seasonal-fx";
 import { ThemeFab } from "@/components/theme-fab";
-import { NavigationProgress } from "@/components/navigation-progress";
+import { AppShell } from "@/components/app-shell";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -35,12 +36,15 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${jakarta.variable} h-full antialiased`}
     >
-      <body className="relative min-h-full flex flex-col bg-background font-sans text-[var(--lab-ink)]">
+      <body
+        suppressHydrationWarning
+        className="relative min-h-full flex flex-col bg-background font-sans text-[var(--lab-ink)]"
+      >
         <ThemeProvider>
+          <ThemeAtmosphere />
           <HalftoneRimDiscs />
           <SeasonalFx />
-          <NavigationProgress />
-          {children}
+          <AppShell>{children}</AppShell>
           <ThemeFab />
           <Toaster richColors position="top-center" />
         </ThemeProvider>

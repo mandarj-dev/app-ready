@@ -2,52 +2,62 @@ export const COLOR_THEMES = [
   {
     id: "ops",
     label: "Ops",
-    blurb: "Dark teal command desk",
-    swatch: "#2dd4bf",
+    blurb: "Calm teal command desk",
+    swatch: "#5eead4",
+    icon: "gauge",
   },
   {
     id: "light",
     label: "Light",
-    blurb: "Daylight ops surface",
-    swatch: "#0f766e",
+    blurb: "Soft daylight surface",
+    swatch: "#0d9488",
+    icon: "sun",
   },
   {
     id: "spring",
     label: "Spring",
-    blurb: "Fresh greens & blossom",
-    swatch: "#4ade80",
+    blurb: "Misty greens & blossom",
+    swatch: "#86efac",
+    icon: "flower",
   },
   {
     id: "summer",
     label: "Summer",
-    blurb: "Warm gold & sky",
-    swatch: "#f59e0b",
+    blurb: "Warm sand & sky haze",
+    swatch: "#fbbf24",
+    icon: "sun-haze",
   },
   {
     id: "autumn",
     label: "Autumn",
-    blurb: "Amber leaves & ember",
-    swatch: "#ea580c",
+    blurb: "Soft ember & parchment",
+    swatch: "#fdba74",
+    icon: "leaf",
   },
   {
     id: "winter",
     label: "Winter",
-    blurb: "Ice blue & frost",
-    swatch: "#38bdf8",
+    blurb: "Cool frost glass",
+    swatch: "#7dd3fc",
+    icon: "snowflake",
   },
   {
     id: "midnight",
     label: "Midnight",
-    blurb: "Indigo deep night",
-    swatch: "#818cf8",
+    blurb: "Quiet indigo night",
+    swatch: "#a5b4fc",
+    icon: "moon",
   },
   {
     id: "rose",
     label: "Rose",
-    blurb: "Soft coral accent",
-    swatch: "#fb7185",
+    blurb: "Dusty coral dusk",
+    swatch: "#fda4af",
+    icon: "heart",
   },
 ] as const;
+
+export type ThemeIconId = (typeof COLOR_THEMES)[number]["icon"];
 
 export type ColorThemeId = (typeof COLOR_THEMES)[number]["id"];
 
@@ -81,6 +91,23 @@ export const THEME_SEASONAL_LINK: Record<ColorThemeId, SeasonalEffectId> = {
   winter: "winter",
   midnight: "off",
   rose: "off",
+};
+
+/** Gentler FX presets per linked season theme. */
+export const SEASONAL_FX_PRESET: Record<
+  SeasonalEffectId,
+  { intensity: number; particleCount: number; opacity: number }
+> = {
+  off: { intensity: 0, particleCount: 0, opacity: 0 },
+  auto: { intensity: 18, particleCount: 16, opacity: 0.28 },
+  spring: { intensity: 20, particleCount: 18, opacity: 0.32 },
+  summer: { intensity: 16, particleCount: 14, opacity: 0.26 },
+  autumn: { intensity: 22, particleCount: 16, opacity: 0.3 },
+  winter: { intensity: 18, particleCount: 20, opacity: 0.28 },
+  christmas: { intensity: 16, particleCount: 14, opacity: 0.26 },
+  halloween: { intensity: 18, particleCount: 14, opacity: 0.28 },
+  diwali: { intensity: 16, particleCount: 12, opacity: 0.26 },
+  newyear: { intensity: 18, particleCount: 16, opacity: 0.28 },
 };
 
 export function isDarkColorTheme(theme: string | undefined): boolean {

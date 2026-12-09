@@ -2,13 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useNavPending } from "@/components/nav-pending";
 
 function isInternalNav(anchor: HTMLAnchorElement): boolean {
   if (anchor.target && anchor.target !== "_self") return false;
   if (anchor.hasAttribute("download")) return false;
   const href = anchor.getAttribute("href");
-  if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) {
+  if (
+    !href ||
+    href.startsWith("#") ||
+    href.startsWith("mailto:") ||
+    href.startsWith("tel:")
+  ) {
     return false;
   }
   try {
@@ -23,31 +29,40 @@ function isInternalNav(anchor: HTMLAnchorElement): boolean {
   }
 }
 
-/** Thin teal progress bar for in-app link navigations. */
+/** Thin teal progress bar for in-app navigations + TransitionLink pending. */
 export function NavigationProgress() {
   const pathname = usePathname();
-  const [active, setActive] = useState(false);
+  const { pending: linkPending, start, stop } = useNavPending();
+  const [clickActive, setClickActive] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const reduceMotion = useReducedMotion();
+  const active = clickActive || linkPending;
 
   useEffect(() => {
-    setActive(false);
+    setClickActive(false);
+    stop();
     if (timerRef.current != null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-  }, [pathname]);
+  }, [pathname, stop]);
 
   useEffect(() => {
     function onClick(event: MouseEvent) {
       if (event.defaultPrevented || event.button !== 0) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
       const target = event.target as Element | null;
       const anchor = target?.closest?.("a") as HTMLAnchorElement | null;
       if (!anchor || !isInternalNav(anchor)) return;
-      setActive(true);
+      setClickActive(true);
+      start();
       if (timerRef.current != null) window.clearTimeout(timerRef.current);
-      // Safety: clear if navigation is cancelled / soft-aborted
-      timerRef.current = window.setTimeout(() => setActive(false), 8000);
+      timerRef.current = window.setTimeout(() => {
+        setClickActive(false);
+        stop();
+      }, 8000);
     }
 
     document.addEventListener("click", onClick, true);
@@ -55,7 +70,7 @@ export function NavigationProgress() {
       document.removeEventListener("click", onClick, true);
       if (timerRef.current != null) window.clearTimeout(timerRef.current);
     };
-  }, []);
+  }, [start, stop]);
 
   return (
     <AnimatePresence>
@@ -72,14 +87,22 @@ export function NavigationProgress() {
           aria-busy="true"
         >
           <motion.div
-            className="h-full w-1/3 rounded-full bg-[var(--lab-teal)] shadow-[0_0_12px_rgba(45,212,191,0.85)]"
+            className="h-full w-1/3 rounded-sm bg-[var(--lab-teal)]"
             initial={{ x: "-100%" }}
-            animate={{ x: ["-100%", "320%"] }}
-            transition={{
-              duration: 1.1,
-              ease: "easeInOut",
-              repeat: Infinity,
-            }}
+            animate={
+              reduceMotion
+                ? { x: "180%" }
+                : { x: ["-100%", "320%"] }
+            }
+            transition={
+              reduceMotion
+                ? { duration: 0.6, ease: "linear" }
+                : {
+                    duration: 1.1,
+                    ease: "easeInOut",
+                    repeat: Infinity,
+                  }
+            }
           />
         </motion.div>
       ) : null}

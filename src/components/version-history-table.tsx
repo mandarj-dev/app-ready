@@ -8,6 +8,7 @@ import { deleteRunAction, upsertRunAction } from "@/lib/actions";
 import {
   gradeMetricValue,
   gradeTextClass,
+  metricHeading,
 } from "@/lib/metric-display";
 import {
   COMPUTED_METRIC_KEYS,
@@ -21,6 +22,31 @@ import {
 } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/spinner";
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+function formatStableDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso.slice(0, 16);
+  const day = date.getUTCDate();
+  const month = MONTHS[date.getUTCMonth()];
+  const hours = String(date.getUTCHours()).padStart(2, "0");
+  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
+  return `${month} ${day}, ${hours}:${minutes}`;
+}
 
 type DraftRow = {
   localId: string;
@@ -77,7 +103,7 @@ function celebrate(onImproved: () => void) {
 }
 
 const inputClass =
-  "lab-input h-9 w-full min-w-[5.5rem] rounded-lg border border-transparent bg-transparent px-2 text-sm text-[var(--lab-ink)] outline-none transition focus:border-[rgba(45,212,191,0.55)] focus:bg-[#0d1016]";
+  "lab-input h-9 w-full min-w-[5.5rem] rounded-lg border border-transparent bg-transparent px-2 text-sm text-[var(--lab-ink)] outline-none transition focus:border-[color-mix(in_srgb,var(--lab-teal)_45%,transparent)] focus:bg-[var(--lab-panel)]";
 
 export function VersionHistoryTable({
   modelId,
@@ -250,22 +276,22 @@ export function VersionHistoryTable({
             style={{ minWidth: `${minWidthRem}rem` }}
           >
             <thead>
-              <tr className="border-b border-[var(--lab-line)] text-left text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--lab-muted)]">
+              <tr className="border-b border-[var(--lab-line)] text-left text-sm font-medium text-[color-mix(in_srgb,var(--lab-ink)_65%,transparent)]">
                 <th className="sticky left-0 z-10 bg-[#12151c] px-3 py-3.5">
                   Version
                 </th>
                 {visibleMetrics.map((metric) => {
                   const trimmed = !selectedMetricKeys.includes(metric.key);
                   return (
-                    <th key={metric.key} className="px-3 py-3.5 whitespace-nowrap">
-                      {metric.label}
+                    <th key={metric.key} className="whitespace-nowrap px-3 py-3.5">
+                      {metricHeading(metric)}
                       {metric.unit ? (
-                        <span className="ml-1 font-normal normal-case tracking-normal">
-                          ({metric.unit})
+                        <span className="ml-1 font-normal text-[var(--lab-muted)]">
+                          {metric.unit}
                         </span>
                       ) : null}
                       {trimmed ? (
-                        <span className="ml-1 rounded bg-[rgba(251,191,36,0.15)] px-1.5 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-amber-200">
+                        <span className="ml-1 text-xs font-normal text-amber-200/90">
                           trimmed
                         </span>
                       ) : null}
@@ -370,12 +396,7 @@ export function VersionHistoryTable({
                     </td>
                     <td className="px-3 py-2 align-middle text-xs text-[var(--lab-muted)] whitespace-nowrap">
                       {row.recorded_at
-                        ? new Date(row.recorded_at).toLocaleString(undefined, {
-                            month: "short",
-                            day: "numeric",
-                            hour: "numeric",
-                            minute: "2-digit",
-                          })
+                        ? formatStableDateTime(row.recorded_at)
                         : row.dirty
                           ? "Unsaved"
                           : "—"}

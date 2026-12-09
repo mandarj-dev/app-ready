@@ -93,6 +93,79 @@ export function formatMetricValue(
   return rounded.toLocaleString();
 }
 
+/** Heading without duplicated units ("Match % · %" → "Match"). */
+export function metricHeading(
+  metric: Pick<MetricDefinition, "label" | "unit">,
+): string {
+  const unit = metric.unit.trim();
+  let label = metric.label.trim();
+  if (unit) {
+    const unitSuffix = new RegExp(
+      `\\s*[·•]?\\s*${escapeRegExp(unit)}$`,
+      "i",
+    );
+    label = label.replace(unitSuffix, "").trim();
+  }
+  return label || metric.label.trim();
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export type MetricDelta = {
+  delta: number;
+  improved: boolean | null;
+};
+
+/** Signed change current − previous; improved respects higher_is_better. */
+export function computeMetricDelta(
+  current: number | null | undefined,
+  previous: number | null | undefined,
+  metric: Pick<MetricDefinition, "higher_is_better">,
+): MetricDelta | null {
+  if (
+    current == null ||
+    previous == null ||
+    Number.isNaN(current) ||
+    Number.isNaN(previous)
+  ) {
+    return null;
+  }
+  const delta = current - previous;
+  if (Math.abs(delta) < 0.05) {
+    return { delta: 0, improved: null };
+  }
+  const improved = metric.higher_is_better ? delta > 0 : delta < 0;
+  return { delta, improved };
+}
+
+/** e.g. "▲ 2.1 pts vs alpha" */
+export function formatMetricDelta(
+  delta: MetricDelta,
+  unit: string,
+  previousLabel: string,
+): string {
+  if (delta.delta === 0) {
+    return `● flat vs ${previousLabel}`;
+  }
+  const abs = Math.abs(delta.delta);
+  const rounded =
+    abs >= 100 ? Math.round(abs) : Math.round(abs * 10) / 10;
+  const arrow = delta.delta > 0 ? "▲" : "▼";
+  const amount =
+    unit === "%"
+      ? `${rounded} pts`
+      : rounded.toLocaleString("en-US");
+  return `${arrow} ${amount} vs ${previousLabel}`;
+}
+
+export function deltaTextClass(improved: boolean | null): string {
+  if (improved === true) return "text-[var(--lab-lime)]";
+  if (improved === false) return "text-rose-300";
+  return "text-[var(--lab-muted)]";
+}
+
 export type MetricGrade = "excellent" | "good" | "fair" | "poor" | "neutral";
 
 /**
@@ -148,13 +221,13 @@ export function gradeTextClass(grade: MetricGrade): string {
 export function gradeSurfaceClass(grade: MetricGrade): string {
   switch (grade) {
     case "excellent":
-      return "border-[rgba(52,211,153,0.35)] bg-[rgba(52,211,153,0.08)]";
+      return "border-[rgba(91,191,150,0.28)]";
     case "good":
-      return "border-[rgba(45,212,191,0.35)] bg-[rgba(45,212,191,0.08)]";
+      return "border-[rgba(45,212,191,0.28)]";
     case "fair":
-      return "border-[rgba(251,191,36,0.35)] bg-[rgba(251,191,36,0.08)]";
+      return "border-[rgba(212,168,90,0.28)]";
     case "poor":
-      return "border-[rgba(251,113,133,0.35)] bg-[rgba(251,113,133,0.08)]";
+      return "border-[rgba(251,113,133,0.28)]";
     default:
       return "";
   }

@@ -19,6 +19,28 @@ const TEAL = "#2dd4bf";
 const GREY = "#94a3b8";
 const MATCH_BAND = "rgba(56, 189, 248, 0.14)";
 
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+/** Locale-independent date label so SSR/client markup stay identical. */
+function formatStableDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso.slice(0, 10);
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
 export function EddDistributionChart({ runs }: { runs: RunWithMetrics[] }) {
   const newestFirst = useMemo(
     () =>
@@ -79,15 +101,16 @@ export function EddDistributionChart({ runs }: { runs: RunWithMetrics[] }) {
         smooth: false,
         symbol: "circle",
         symbolSize: 8,
-        lineStyle: { color: GREY, width: 2, type: [7, 5] },
-        itemStyle: { color: GREY, borderColor: "#1e293b", borderWidth: 2 },
+        lineStyle: { color: GREY, width: 1.5, type: [6, 5], opacity: 0.7 },
+        itemStyle: { color: GREY, borderColor: "#1e293b", borderWidth: 1.5, opacity: 0.75 },
         label: {
           show: true,
           position: "bottom",
           distance: 10,
           color: GREY,
-          fontSize: 11,
-          fontWeight: 600,
+          fontSize: 10,
+          fontWeight: 500,
+          opacity: 0.75,
           formatter: (params) => {
             const value = Array.isArray(params.value)
               ? params.value[1]
@@ -114,7 +137,7 @@ export function EddDistributionChart({ runs }: { runs: RunWithMetrics[] }) {
         distance: 10,
         color: TEAL,
         fontSize: 11,
-        fontWeight: 700,
+        fontWeight: 600,
         formatter: (params) => {
           const value = Array.isArray(params.value)
             ? params.value[1]
@@ -143,11 +166,18 @@ export function EddDistributionChart({ runs }: { runs: RunWithMetrics[] }) {
         top: 44,
         bottom: 56,
       },
+      animationDuration: 700,
+      animationEasing: "cubicOut",
       tooltip: {
         trigger: "axis",
+        axisPointer: {
+          type: "line",
+          lineStyle: { color: "rgba(45, 212, 191, 0.45)", width: 1 },
+        },
         backgroundColor: "rgba(15, 18, 24, 0.94)",
         borderColor: "#343b4d",
         textStyle: { color: "#e8eaef" },
+        transitionDuration: 0.12,
         valueFormatter: (value) =>
           typeof value === "number" ? formatEddPct(value) : String(value ?? "—"),
       },
@@ -158,7 +188,7 @@ export function EddDistributionChart({ runs }: { runs: RunWithMetrics[] }) {
         axisTick: { show: false },
         axisLine: { lineStyle: { color: "#343b4d" } },
         axisLabel: {
-          color: "#8b93a7",
+          color: "#b8c0d0",
           fontSize: 11,
           interval: 0,
           hideOverlap: false,
@@ -167,7 +197,7 @@ export function EddDistributionChart({ runs }: { runs: RunWithMetrics[] }) {
         name: "First OFD date relative to estimated delivery date",
         nameLocation: "middle",
         nameGap: 38,
-        nameTextStyle: { color: "#8b93a7", fontSize: 11 },
+        nameTextStyle: { color: "#b8c0d0", fontSize: 11 },
       },
       yAxis: {
         type: "value",
@@ -175,7 +205,7 @@ export function EddDistributionChart({ runs }: { runs: RunWithMetrics[] }) {
         max: 100,
         interval: 20,
         axisLabel: {
-          color: "#8b93a7",
+          color: "#b8c0d0",
           formatter: (value: number) => `${value}%`,
         },
         splitLine: { lineStyle: { color: "#262b38" } },
@@ -183,7 +213,7 @@ export function EddDistributionChart({ runs }: { runs: RunWithMetrics[] }) {
         name: "Share of shipments",
         nameLocation: "middle",
         nameGap: 38,
-        nameTextStyle: { color: "#8b93a7", fontSize: 11 },
+        nameTextStyle: { color: "#b8c0d0", fontSize: 11 },
       },
       series,
     };
@@ -195,7 +225,7 @@ export function EddDistributionChart({ runs }: { runs: RunWithMetrics[] }) {
         <h2 className="font-display text-lg font-semibold tracking-tight">
           EDD error distribution
         </h2>
-        <p className="mt-3 rounded-xl border border-dashed border-[var(--lab-line)] px-4 py-10 text-center text-sm text-[var(--lab-muted)]">
+        <p className="mt-3 rounded-[13px] border border-dashed border-[var(--lab-line)] px-4 py-10 text-center text-sm text-[var(--lab-muted)]">
           Log a version to see early / match / late bins for that release.
         </p>
       </section>
@@ -203,23 +233,20 @@ export function EddDistributionChart({ runs }: { runs: RunWithMetrics[] }) {
   }
 
   const volume = selected?.metrics.shipment_volume;
+  const recordedLabel = selected?.recorded_at
+    ? formatStableDate(selected.recorded_at)
+    : null;
   const subtitleParts = [
     selected?.version_label ? `Selected ${selected.version_label}` : null,
     previous?.version_label
       ? `vs ${previous.version_label}`
       : "no previous version",
-    volume != null ? `${Math.round(volume).toLocaleString()} shipments` : null,
-    selected?.recorded_at
-      ? new Date(selected.recorded_at).toLocaleDateString(undefined, {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })
-      : null,
+    volume != null ? `${Math.round(volume).toLocaleString("en-US")} shipments` : null,
+    recordedLabel,
   ].filter(Boolean);
 
   return (
-    <section className="lab-panel p-5 sm:p-6">
+    <section className="lab-panel lab-panel--interactive p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 max-w-2xl">
           <h2 className="font-display text-lg font-semibold tracking-tight">
@@ -240,7 +267,7 @@ export function EddDistributionChart({ runs }: { runs: RunWithMetrics[] }) {
           <select
             value={selectedId}
             onChange={(event) => setSelectedId(event.target.value)}
-            className="lab-input h-10 min-w-[9rem] cursor-pointer rounded-lg border border-[var(--lab-line)] bg-[#0d1016] px-3 text-[var(--lab-ink)]"
+            className="lab-input h-10 min-w-[9rem] cursor-pointer rounded-lg border border-[var(--lab-line)] bg-[var(--lab-panel)] px-3 text-[var(--lab-ink)]"
           >
             {newestFirst.map((run) => (
               <option key={run.id} value={run.id}>
@@ -252,7 +279,7 @@ export function EddDistributionChart({ runs }: { runs: RunWithMetrics[] }) {
         </label>
       </div>
 
-      <div className="h-[26rem] w-full rounded-xl border border-[var(--lab-line)] bg-[var(--lab-panel-2)] p-3 sm:p-4">
+      <div className="h-[26rem] w-full rounded-[13px] border border-[var(--lab-line)] bg-[var(--lab-panel-2)] p-3 sm:p-4">
         <ReactECharts
           option={option}
           style={{ height: "100%", width: "100%" }}

@@ -1,5 +1,5 @@
-import { RouteLoading } from "@/components/route-loading";
+import { ModelBoardSkeleton } from "@/components/skeletons";
 
 export default function Loading() {
-  return <RouteLoading label="Loading model board…" />;
+  return <ModelBoardSkeleton />;
 }
