@@ -28,7 +28,7 @@ export function Scoreboard({
   const latest = runs[runs.length - 1];
 
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {metrics.map((metric, index) => {
         const latestValue = latest?.metrics[metric.key];
         const best = bestFor(runs, metric);
@@ -43,16 +43,16 @@ export function Scoreboard({
               damping: 18,
               delay: index * 0.04,
             }}
-            className="lab-panel px-4 py-4"
+            className="lab-panel px-5 py-5"
           >
             <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--lab-muted)]">
               {metric.label}
               {metric.unit ? ` · ${metric.unit}` : ""}
             </p>
-            <p className="font-display mt-1 text-[24px] font-bold tracking-tight tabular-nums">
+            <p className="font-display mt-3 text-[28px] font-bold tracking-tight tabular-nums">
               {latestValue == null ? "—" : latestValue}
             </p>
-            <p className="mt-1.5 text-sm font-semibold text-[var(--lab-lime)]">
+            <p className="mt-2 text-sm font-semibold text-[var(--lab-lime)]">
               Best: {best == null ? "—" : best}
             </p>
           </motion.div>

@@ -172,20 +172,20 @@ export function VersionHistoryTable({
   }
 
   return (
-    <section className="lab-panel overflow-hidden">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--lab-line)] px-5 py-4">
-        <div>
-          <h2 className="font-display text-[17px] font-semibold tracking-tight">
+    <section className="lab-panel">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--lab-line)] px-6 py-5">
+        <div className="min-w-0 max-w-xl">
+          <h2 className="font-display text-lg font-semibold tracking-tight">
             Version history
           </h2>
-          <p className="text-sm text-[var(--lab-muted)]">
+          <p className="mt-1.5 text-sm leading-relaxed text-[var(--lab-muted)]">
             Edit cells like a spreadsheet — save a row to plot it on the chart.
           </p>
         </div>
         <Button
           type="button"
           variant="outline"
-          className="border-[var(--lab-line)] bg-[var(--lab-panel-2)]"
+          className="h-10 shrink-0 border-[var(--lab-line)] bg-[var(--lab-panel-2)] px-4"
           onClick={() =>
             setRows((current) => ensureTrailingBlank([...current, blankRow(metrics)]))
           }
@@ -194,13 +194,13 @@ export function VersionHistoryTable({
         </Button>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="p-2 sm:p-3">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="min-w-[8rem]">Version</TableHead>
+              <TableHead className="min-w-[9rem] px-4 py-3">Version</TableHead>
               {metrics.map((metric) => (
-                <TableHead key={metric.id} className="min-w-[7rem]">
+                <TableHead key={metric.id} className="min-w-[8rem] px-4 py-3">
                   {metric.label}
                   {metric.unit ? (
                     <span className="ml-1 font-normal text-[var(--lab-muted)]">
@@ -209,9 +209,11 @@ export function VersionHistoryTable({
                   ) : null}
                 </TableHead>
               ))}
-              <TableHead className="min-w-[12rem]">Notes</TableHead>
-              <TableHead className="min-w-[9rem]">Logged</TableHead>
-              <TableHead className="min-w-[10rem] text-right">Actions</TableHead>
+              <TableHead className="min-w-[14rem] px-4 py-3">Notes</TableHead>
+              <TableHead className="min-w-[11rem] px-4 py-3">Logged</TableHead>
+              <TableHead className="min-w-[12rem] px-4 py-3 text-right">
+                Actions
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -231,18 +233,18 @@ export function VersionHistoryTable({
                       : "hover:bg-[rgba(45,212,191,0.06)]"
                   }
                 >
-                  <TableCell>
+                  <TableCell className="px-4 py-3">
                     <input
                       value={row.version_label}
                       onChange={(e) =>
                         patchRow(row.localId, { version_label: e.target.value })
                       }
                       placeholder="v0.4"
-                      className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm outline-none focus:border-[var(--lab-teal)] focus:bg-[#0d1016]"
+                      className="h-10 w-full rounded-md border border-transparent bg-transparent px-2.5 text-sm outline-none focus:border-[var(--lab-teal)] focus:bg-[#0d1016]"
                     />
                   </TableCell>
                   {metrics.map((metric) => (
-                    <TableCell key={metric.key}>
+                    <TableCell key={metric.key} className="px-4 py-3">
                       <input
                         type="number"
                         step="any"
@@ -251,44 +253,50 @@ export function VersionHistoryTable({
                           patchValue(row.localId, metric.key, e.target.value)
                         }
                         placeholder="—"
-                        className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm tabular-nums outline-none focus:border-[var(--lab-teal)] focus:bg-[#0d1016]"
+                        className="h-10 w-full rounded-md border border-transparent bg-transparent px-2.5 text-sm tabular-nums outline-none focus:border-[var(--lab-teal)] focus:bg-[#0d1016]"
                       />
                     </TableCell>
                   ))}
-                  <TableCell>
+                  <TableCell className="px-4 py-3">
                     <input
                       value={row.notes}
                       onChange={(e) =>
                         patchRow(row.localId, { notes: e.target.value })
                       }
                       placeholder="What changed?"
-                      className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm outline-none focus:border-[var(--lab-teal)] focus:bg-[#0d1016]"
+                      className="h-10 w-full rounded-md border border-transparent bg-transparent px-2.5 text-sm outline-none focus:border-[var(--lab-teal)] focus:bg-[#0d1016]"
                     />
                   </TableCell>
-                  <TableCell className="text-xs text-[var(--lab-muted)]">
+                  <TableCell className="px-4 py-3 text-xs leading-relaxed whitespace-normal text-[var(--lab-muted)]">
                     {row.recorded_at
-                      ? new Date(row.recorded_at).toLocaleString()
+                      ? new Date(row.recorded_at).toLocaleString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                          hour: "numeric",
+                          minute: "2-digit",
+                        })
                       : row.dirty
                         ? "Unsaved"
                         : "—"}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
+                  <TableCell className="px-4 py-3 text-right">
+                    <div className="flex flex-wrap justify-end gap-2">
                       <Button
                         type="button"
                         size="sm"
                         disabled={!canSave || isSaving}
                         onClick={() => saveRow(row)}
-                        className="bg-[var(--lab-teal)] text-[var(--primary-foreground)] hover:brightness-110 disabled:opacity-40"
+                        className="h-9 bg-[var(--lab-teal)] px-3 text-[var(--primary-foreground)] hover:brightness-110 disabled:opacity-40"
                       >
                         {isSaving ? "Saving…" : row.runId ? "Save" : "Add"}
                       </Button>
                       <Button
                         type="button"
                         size="sm"
-                        variant="ghost"
+                        variant="outline"
                         disabled={isSaving || (!row.runId && !row.dirty)}
                         onClick={() => removeRow(row)}
+                        className="h-9 border-[var(--lab-line)] px-3"
                       >
                         {row.runId ? "Delete" : "Clear"}
                       </Button>

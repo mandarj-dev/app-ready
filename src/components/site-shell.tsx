@@ -14,16 +14,18 @@ export function SiteShell({
   title = "Command desk",
   subtitle,
   active = "Models",
+  actions,
 }: {
   children: React.ReactNode;
   title?: string;
   subtitle?: string;
   active?: string;
+  actions?: React.ReactNode;
 }) {
   return (
-    <div className="relative min-h-screen lg:grid lg:grid-cols-[220px_1fr]">
-      <aside className="hidden border-r border-[var(--lab-line)] bg-[#0d1016]/80 backdrop-blur-sm lg:flex lg:flex-col lg:gap-1 lg:p-3">
-        <Link href="/" className="group px-3 pb-5 pt-3">
+    <div className="relative min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+      <aside className="hidden border-r border-[var(--lab-line)] bg-[#0d1016]/80 backdrop-blur-sm lg:flex lg:flex-col lg:gap-1.5 lg:p-4">
+        <Link href="/" className="group px-3 pb-6 pt-2">
           <p className="font-display text-[22px] font-bold tracking-tight">
             Model{" "}
             <span className="text-[var(--lab-teal)] group-hover:brightness-110">
@@ -39,8 +41,8 @@ export function SiteShell({
               href={item.href}
               className={
                 isActive
-                  ? "rounded-[10px] bg-[rgba(45,212,191,0.12)] px-3 py-2.5 text-sm font-medium text-[var(--lab-teal)]"
-                  : "rounded-[10px] px-3 py-2.5 text-sm font-medium text-[var(--lab-muted)] transition-colors hover:bg-white/5 hover:text-[var(--lab-ink)]"
+                  ? "rounded-xl bg-[rgba(45,212,191,0.12)] px-3.5 py-3 text-sm font-medium text-[var(--lab-teal)]"
+                  : "rounded-xl px-3.5 py-3 text-sm font-medium text-[var(--lab-muted)] transition-colors hover:bg-white/5 hover:text-[var(--lab-ink)]"
               }
             >
               {item.label}
@@ -48,19 +50,19 @@ export function SiteShell({
           );
         })}
         <div className="flex-1" />
-        <form action={lockAction}>
+        <form action={lockAction} className="px-1 pb-1">
           <Button
             type="submit"
             variant="ghost"
-            className="w-full justify-start px-3 text-[var(--lab-muted)] hover:bg-white/5 hover:text-[var(--lab-ink)]"
+            className="h-10 w-full justify-start px-3.5 text-[var(--lab-muted)] hover:bg-white/5 hover:text-[var(--lab-ink)]"
           >
             Lock lab
           </Button>
         </form>
       </aside>
 
-      <div className="relative min-w-0 px-4 py-6 sm:px-6 lg:px-7 lg:py-7">
-        <header className="mb-5 flex flex-wrap items-end justify-between gap-4 lg:hidden">
+      <div className="relative min-w-0 px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-4 lg:hidden">
           <Link href="/" className="font-display text-2xl font-bold tracking-tight">
             Model <span className="text-[var(--lab-teal)]">Lab</span>
           </Link>
@@ -68,34 +70,26 @@ export function SiteShell({
             <Button
               type="submit"
               variant="outline"
-              className="border-[var(--lab-line)] bg-[var(--lab-panel)]"
+              className="h-10 border-[var(--lab-line)] bg-[var(--lab-panel)] px-4"
             >
               Lock lab
             </Button>
           </form>
         </header>
 
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="font-display text-[clamp(1.6rem,3vw,2.1rem)] font-bold tracking-tight">
+        <div className="mb-8 flex flex-wrap items-start justify-between gap-5">
+          <div className="min-w-0 max-w-2xl">
+            <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-bold tracking-tight">
               {title}
             </h1>
-            <p className="mt-1.5 max-w-xl text-sm text-[var(--lab-muted)]">
+            <p className="mt-2 text-sm leading-relaxed text-[var(--lab-muted)] sm:text-[15px]">
               {subtitle ??
                 "Track models, watch trends, and log runs from one dark ops surface."}
             </p>
           </div>
-          <div className="hidden lg:block">
-            <form action={lockAction}>
-              <Button
-                type="submit"
-                variant="outline"
-                className="border-[var(--lab-line)] bg-[var(--lab-panel-2)] text-[var(--lab-ink)] hover:bg-white/5"
-              >
-                Lock lab
-              </Button>
-            </form>
-          </div>
+          {actions ? (
+            <div className="flex flex-wrap items-center gap-3">{actions}</div>
+          ) : null}
         </div>
 
         {children}

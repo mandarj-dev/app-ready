@@ -108,6 +108,7 @@
   background: linear-gradient(180deg, var(--lab-panel-2), var(--lab-panel));
   border: 1px solid var(--lab-line);
   border-radius: 1rem;
+  overflow: visible;
 }
 
 .lab-input {
