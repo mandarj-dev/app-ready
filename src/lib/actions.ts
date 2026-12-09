@@ -19,6 +19,7 @@ import {
   deleteModel,
   deleteRun,
   logRun,
+  updateRun,
 } from "@/lib/data";
 
 async function requireMutation(): Promise<void> {
@@ -78,38 +79,55 @@ export async function deleteModelAction(modelId: string): Promise<void> {
   redirect("/");
 }
 
-export async function logRunAction(
+export type UpsertRunPayload = {
+  runId?: string;
+  version_label: string;
+  notes: string;
+  values: Record<string, number | "">;
+};
+
+function parseMetricValues(
+  values: Record<string, number | "">,
+): { ok: true; values: Record<string, number> } | { ok: false; error: string } {
+  const parsed: Record<string, number> = {};
+  for (const [key, raw] of Object.entries(values)) {
+    if (raw === "" || raw == null) continue;
+    const num = typeof raw === "number" ? raw : Number(raw);
+    if (Number.isNaN(num)) {
+      return { ok: false, error: `“${key}” must be a number.` };
+    }
+    parsed[key] = num;
+  }
+  if (Object.keys(parsed).length === 0) {
+    return { ok: false, error: "Enter at least one metric value." };
+  }
+  return { ok: true, values: parsed };
+}
+
+export async function upsertRunAction(
   modelId: string,
-  _prev: { error?: string; improved?: boolean; message?: string } | null,
-  formData: FormData,
+  payload: UpsertRunPayload,
 ): Promise<{ error?: string; improved?: boolean; message?: string }> {
   await requireMutation();
-  const version = String(formData.get("version_label") ?? "").trim();
-  const notes = String(formData.get("notes") ?? "").trim();
+  const version = payload.version_label.trim();
+  const notes = payload.notes.trim();
   if (!version) return { error: "Version label is required." };
 
-  const values: Record<string, number> = {};
-  for (const [key, raw] of formData.entries()) {
-    if (!key.startsWith("metric:")) continue;
-    const metricKey = key.slice("metric:".length);
-    const text = String(raw).trim();
-    if (!text) continue;
-    const num = Number(text);
-    if (Number.isNaN(num)) {
-      return { error: `“${metricKey}” must be a number.` };
-    }
-    values[metricKey] = num;
-  }
-  if (Object.keys(values).length === 0) {
-    return { error: "Enter at least one metric value." };
-  }
+  const parsed = parseMetricValues(payload.values);
+  if (!parsed.ok) return { error: parsed.error };
 
   try {
-    const result = await logRun(modelId, {
-      version_label: version,
-      notes,
-      values,
-    });
+    const result = payload.runId
+      ? await updateRun(modelId, payload.runId, {
+          version_label: version,
+          notes,
+          values: parsed.values,
+        })
+      : await logRun(modelId, {
+          version_label: version,
+          notes,
+          values: parsed.values,
+        });
     revalidatePath(`/models/${modelId}`);
     revalidatePath("/");
     return {
@@ -117,7 +135,7 @@ export async function logRunAction(
       message: result.improved ? "improved" : "saved",
     };
   } catch (error) {
-    console.error("logRun failed", error);
+    console.error("upsertRun failed", error);
     return { error: "Couldn't save — try again." };
   }
 }

@@ -7,9 +7,8 @@ import type { MetricDefinition, Model, RunWithMetrics } from "@/lib/types";
 import { SiteShell } from "@/components/site-shell";
 import { Scoreboard } from "@/components/scoreboard";
 import { ProgressChart } from "@/components/progress-chart";
-import { LogRunForm } from "@/components/log-run-form";
+import { VersionHistoryTable } from "@/components/version-history-table";
 import { ManageMetrics } from "@/components/manage-metrics";
-import { RunHistory } from "@/components/run-history";
 import { Button } from "@/components/ui/button";
 
 export function ModelDetailClient({
@@ -48,17 +47,13 @@ export function ModelDetailClient({
 
       <Scoreboard metrics={metrics} runs={runs} bumpKey={bumpKey} />
       <ProgressChart runs={runs} metrics={metrics} />
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <LogRunForm
-          modelId={model.id}
-          metrics={metrics}
-          onImproved={onImproved}
-        />
-        <ManageMetrics modelId={model.id} metrics={metrics} />
-      </div>
-
-      <RunHistory modelId={model.id} runs={runs} metrics={metrics} />
+      <VersionHistoryTable
+        modelId={model.id}
+        metrics={metrics}
+        runs={runs}
+        onImproved={onImproved}
+      />
+      <ManageMetrics modelId={model.id} metrics={metrics} />
     </SiteShell>
   );
 }

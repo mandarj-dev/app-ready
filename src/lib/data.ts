@@ -277,6 +277,63 @@ export async function logRun(
   };
 }
 
+export async function updateRun(
+  modelId: string,
+  runId: string,
+  input: {
+    version_label: string;
+    notes: string;
+    values: Record<string, number>;
+  },
+): Promise<LogRunResult> {
+  const metrics = await listMetrics(modelId);
+  const allRuns = await listRunsWithMetrics(modelId);
+  const index = allRuns.findIndex((r) => r.id === runId);
+  if (index < 0) throw new Error("Run not found");
+  const previous = index > 0 ? allRuns[index - 1] : undefined;
+
+  await sql(
+    `update runs set version_label = $1, notes = $2 where id = $3 and model_id = $4`,
+    [input.version_label, input.notes, runId, modelId],
+  );
+  await sql("delete from run_metrics where run_id = $1", [runId]);
+  for (const [key, value] of Object.entries(input.values)) {
+    await sql(
+      `insert into run_metrics (id, run_id, metric_key, value)
+       values ($1, $2, $3, $4)`,
+      [crypto.randomUUID(), runId, key, value],
+    );
+  }
+
+  const improvedKeys: string[] = [];
+  if (previous) {
+    for (const def of metrics) {
+      const next = input.values[def.key];
+      const prev = previous.metrics[def.key];
+      if (next == null || prev == null) continue;
+      const better = def.higher_is_better ? next > prev : next < prev;
+      if (better) improvedKeys.push(def.key);
+    }
+  }
+
+  const runRows = await sql("select * from runs where id = $1", [runId]);
+  const metricRows = await sql<RunMetric>(
+    "select * from run_metrics where run_id = $1",
+    [runId],
+  );
+  const run = mapRun(runRows[0]);
+  const metricsMap: Record<string, number> = {};
+  for (const row of metricRows) {
+    metricsMap[row.metric_key] = Number(row.value);
+  }
+
+  return {
+    run: { ...run, metrics: metricsMap },
+    improved: improvedKeys.length > 0,
+    improvedKeys,
+  };
+}
+
 export async function deleteRun(runId: string): Promise<void> {
   await sql("delete from runs where id = $1", [runId]);
 }
