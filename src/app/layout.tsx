@@ -5,6 +5,7 @@ import { HalftoneRimDiscs } from "@/components/halftone-rim-discs";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SeasonalFx } from "@/components/seasonal-fx";
 import { ThemeFab } from "@/components/theme-fab";
+import { NavigationProgress } from "@/components/navigation-progress";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -38,6 +39,7 @@ export default function RootLayout({
         <ThemeProvider>
           <HalftoneRimDiscs />
           <SeasonalFx />
+          <NavigationProgress />
           {children}
           <ThemeFab />
           <Toaster richColors position="top-center" />

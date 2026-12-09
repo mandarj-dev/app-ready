@@ -15,6 +15,7 @@ import { ENCOURAGEMENTS, type MetricDefinition, type RunWithMetrics } from "@/li
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/spinner";
 
 function celebrate() {
   const line = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
@@ -248,7 +249,13 @@ export function RunDrawerForm({
             onClick={save}
             disabled={pending || !version.trim()}
           >
-            {pending ? "Saving…" : editing ? "Save changes" : "Log version"}
+            {pending ? (
+              <Spinner label="Saving…" />
+            ) : editing ? (
+              "Save changes"
+            ) : (
+              "Log version"
+            )}
           </Button>
         </div>
       </aside>

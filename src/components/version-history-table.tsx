@@ -20,6 +20,7 @@ import {
   type RunWithMetrics,
 } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/spinner";
 
 type DraftRow = {
   localId: string;
@@ -387,11 +388,13 @@ export function VersionHistoryTable({
                           disabled={!canSave || isSaving}
                           onClick={() => saveRow(row)}
                         >
-                          {isSaving
-                            ? "Saving…"
-                            : row.runId
-                              ? "Save"
-                              : "Add"}
+                          {isSaving ? (
+                            <Spinner label="Saving…" />
+                          ) : row.runId ? (
+                            "Save"
+                          ) : (
+                            "Add"
+                          )}
                         </Button>
                         <Button
                           type="button"
@@ -400,7 +403,13 @@ export function VersionHistoryTable({
                           disabled={isSaving || (!row.runId && !row.dirty)}
                           onClick={() => removeRow(row)}
                         >
-                          {row.runId ? "Delete" : "Clear"}
+                          {isSaving && row.runId ? (
+                            <Spinner label="…" className="size-3.5" />
+                          ) : row.runId ? (
+                            "Delete"
+                          ) : (
+                            "Clear"
+                          )}
                         </Button>
                       </div>
                     </td>

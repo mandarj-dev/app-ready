@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { KeyRound } from "lucide-react";
 import { unlockAction } from "@/lib/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/spinner";
 
 export function UnlockForm() {
   const [state, action, pending] = useActionState(unlockAction, null);
@@ -19,6 +21,7 @@ export function UnlockForm() {
           type="password"
           autoComplete="current-password"
           required
+          disabled={pending}
           placeholder="Enter password"
           className="lab-input h-12 border-[var(--lab-line)] bg-[#0d1016] text-base"
         />
@@ -29,7 +32,14 @@ export function UnlockForm() {
         </p>
       ) : null}
       <Button type="submit" size="lg" disabled={pending} className="w-full text-base">
-        {pending ? "Checking…" : "Enter the lab"}
+        {pending ? (
+          <Spinner label="Checking…" />
+        ) : (
+          <>
+            <KeyRound className="size-4" aria-hidden />
+            Enter the lab
+          </>
+        )}
       </Button>
     </form>
   );

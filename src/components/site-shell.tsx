@@ -2,10 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Boxes, Lock } from "lucide-react";
 import { lockAction } from "@/lib/actions";
-import { Button } from "@/components/ui/button";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
-const NAV = [{ href: "/", label: "Models", match: (path: string) => path === "/" || path.startsWith("/models") }] as const;
+const NAV = [
+  {
+    href: "/",
+    label: "Models",
+    icon: Boxes,
+    match: (path: string) => path === "/" || path.startsWith("/models"),
+  },
+] as const;
 
 export function SiteShell({
   children,
@@ -42,6 +50,7 @@ export function SiteShell({
         </p>
         {NAV.map((item) => {
           const isActive = item.match(pathname);
+          const Icon = item.icon;
           return (
             <Link
               key={item.label}
@@ -49,10 +58,11 @@ export function SiteShell({
               aria-current={isActive ? "page" : undefined}
               className={
                 isActive
-                  ? "rounded-xl bg-[rgba(45,212,191,0.12)] px-3.5 py-3 text-sm font-semibold text-[var(--lab-teal)] ring-1 ring-[rgba(45,212,191,0.28)]"
-                  : "rounded-xl px-3.5 py-3 text-sm font-medium text-[var(--lab-muted)] transition-colors hover:bg-white/5 hover:text-[var(--lab-ink)]"
+                  ? "inline-flex items-center gap-2.5 rounded-xl bg-[rgba(45,212,191,0.12)] px-3.5 py-3 text-sm font-semibold text-[var(--lab-teal)] ring-1 ring-[rgba(45,212,191,0.28)]"
+                  : "inline-flex items-center gap-2.5 rounded-xl px-3.5 py-3 text-sm font-medium text-[var(--lab-muted)] transition-colors hover:bg-white/5 hover:text-[var(--lab-ink)]"
               }
             >
+              <Icon className="size-4 shrink-0 opacity-90" aria-hidden />
               {item.label}
             </Link>
           );
@@ -60,9 +70,14 @@ export function SiteShell({
 
         <div className="flex-1" />
         <form action={lockAction} className="mt-3 px-1 pb-1">
-          <Button type="submit" variant="ghost" className="w-full justify-start px-3.5">
+          <PendingSubmitButton
+            variant="ghost"
+            className="w-full justify-start px-3.5"
+            pendingLabel="Locking…"
+            idleIcon={<Lock className="size-4 opacity-90" aria-hidden />}
+          >
             Lock lab
-          </Button>
+          </PendingSubmitButton>
         </form>
       </aside>
 
@@ -80,14 +95,20 @@ export function SiteShell({
                     ? "page"
                     : undefined
                 }
-                className="rounded-lg border border-[rgba(45,212,191,0.35)] bg-[rgba(45,212,191,0.1)] px-3 py-1.5 text-xs font-semibold text-[var(--lab-teal)]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(45,212,191,0.35)] bg-[rgba(45,212,191,0.1)] px-3 py-1.5 text-xs font-semibold text-[var(--lab-teal)]"
               >
+                <Boxes className="size-3.5" aria-hidden />
                 Models
               </Link>
               <form action={lockAction}>
-                <Button type="submit" variant="outline" size="sm">
+                <PendingSubmitButton
+                  variant="outline"
+                  size="sm"
+                  pendingLabel="Locking…"
+                  idleIcon={<Lock className="size-3.5" aria-hidden />}
+                >
                   Lock lab
-                </Button>
+                </PendingSubmitButton>
               </form>
             </div>
           </div>

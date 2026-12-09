@@ -9,10 +9,12 @@ import type { MetricDefinition, Model, RunWithMetrics } from "@/lib/types";
 import { SiteShell } from "@/components/site-shell";
 import { Scoreboard } from "@/components/scoreboard";
 import { ProgressChart } from "@/components/progress-chart";
+import { EddDistributionChart } from "@/components/edd-distribution-chart";
 import { VersionHistoryTable } from "@/components/version-history-table";
 import { ManageMetrics } from "@/components/manage-metrics";
 import { MetricFilterBar } from "@/components/metric-filter-bar";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, Trash2 } from "lucide-react";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
 export function ModelDetailClient({
   model,
@@ -47,9 +49,14 @@ export function ModelDetailClient({
       subtitle="Shipment timing board — charts, inline version editing, and metric filters."
       actions={
         <form action={deleteModelAction.bind(null, model.id)}>
-          <Button type="submit" variant="destructive" size="sm">
+          <PendingSubmitButton
+            variant="destructive"
+            size="sm"
+            pendingLabel="Deleting…"
+            idleIcon={<Trash2 className="size-3.5" aria-hidden />}
+          >
             Delete model
-          </Button>
+          </PendingSubmitButton>
         </form>
       }
     >
@@ -61,9 +68,10 @@ export function ModelDetailClient({
       >
         <Link
           href="/"
-          className="inline-flex cursor-pointer text-sm font-semibold text-[var(--lab-teal)] hover:underline"
+          className="inline-flex items-center gap-1.5 cursor-pointer text-sm font-semibold text-[var(--lab-teal)] hover:underline"
         >
-          ← All models
+          <ArrowLeft className="size-3.5" aria-hidden />
+          All models
         </Link>
       </motion.div>
 
@@ -108,6 +116,12 @@ export function ModelDetailClient({
               label="Active metrics"
             />
           </section>
+        </motion.div>
+
+        <motion.div
+          variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
+        >
+          <EddDistributionChart runs={runs} />
         </motion.div>
 
         <motion.div

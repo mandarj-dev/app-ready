@@ -1,11 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
+import { Plus } from "lucide-react";
 import { createModelAction } from "@/lib/actions";
 import { ACCENTS } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/spinner";
 
 export function CreateModelForm() {
   const [state, action, pending] = useActionState(createModelAction, null);
@@ -32,6 +34,7 @@ export function CreateModelForm() {
             id="name"
             name="name"
             required
+            disabled={pending}
             placeholder="e.g. Retrieval Scout"
             className="lab-input h-11 border-[var(--lab-line)] bg-[#0d1016]"
           />
@@ -47,6 +50,7 @@ export function CreateModelForm() {
             id="accent"
             name="accent"
             defaultValue="teal"
+            disabled={pending}
             className="lab-input flex h-11 w-full rounded-lg border border-[var(--lab-line)] bg-[#0d1016] px-3 text-sm"
           >
             {ACCENTS.map((a) => (
@@ -62,7 +66,14 @@ export function CreateModelForm() {
           </p>
         ) : null}
         <Button type="submit" size="lg" disabled={pending} className="mt-1 w-full">
-          {pending ? "Creating…" : "Create model"}
+          {pending ? (
+            <Spinner label="Creating…" />
+          ) : (
+            <>
+              <Plus className="size-4" aria-hidden />
+              Create model
+            </>
+          )}
         </Button>
       </div>
     </form>

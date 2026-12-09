@@ -4,9 +4,12 @@ import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { addMetricAction, deleteMetricAction } from "@/lib/actions";
 import type { MetricDefinition } from "@/lib/types";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
+import { Spinner } from "@/components/spinner";
 
 export function ManageMetrics({
   modelId,
@@ -63,9 +66,14 @@ export function ManageMetrics({
                   action={deleteMetricAction.bind(null, modelId, metric.id)}
                   className="shrink-0"
                 >
-                  <Button type="submit" variant="destructive" size="sm">
+                  <PendingSubmitButton
+                    variant="destructive"
+                    size="sm"
+                    pendingLabel="Removing…"
+                    idleIcon={<Trash2 className="size-3.5" aria-hidden />}
+                  >
                     Remove
-                  </Button>
+                  </PendingSubmitButton>
                 </form>
               </li>
             ))}
@@ -132,7 +140,14 @@ export function ManageMetrics({
             </p>
           ) : null}
           <Button type="submit" size="lg" disabled={pending} className="mt-1 w-full">
-            {pending ? "Adding…" : "Add metric"}
+            {pending ? (
+              <Spinner label="Adding…" />
+            ) : (
+              <>
+                <Plus className="size-4" aria-hidden />
+                Add metric
+              </>
+            )}
           </Button>
         </form>
       </div>
