@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>A — Pixel Arcade</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #120e26;
+      --panel: #1a1433;
+      --text: #fff7fb;
+      --muted: #b7a8d4;
+      --pink: #ff4d94;
+      --cyan: #48ebff;
+      --yellow: #ffd645;
+      --green: #5ef1a1;
+      --orange: #ff8c42;
+      --purple: #9d7cff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: "Space Grotesk", sans-serif;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(255,77,148,.18), transparent 34%),
+        radial-gradient(circle at 88% 8%, rgba(72,235,255,.14), transparent 30%),
+        var(--bg);
+      padding: 28px;
+    }
+    .pixel { font-family: "Press Start 2P", monospace; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 28px; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 36px; height: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+    }
+    .logo span { display: block; border-radius: 3px; }
+    .logo span:nth-child(1){background:var(--pink)}
+    .logo span:nth-child(2){background:var(--yellow)}
+    .logo span:nth-child(3){background:var(--green)}
+    .logo span:nth-child(4){background:var(--cyan)}
+    .brand h1 { font-size: 18px; margin: 0; letter-spacing: 1px; }
+    .right { display: flex; gap: 10px; align-items: center; }
+    .chip, .lock {
+      border: 2px solid #3a2f63; background: #221a40; color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 10px;
+    }
+    .lock { cursor: pointer; transition: .15s; }
+    .lock:hover { border-color: var(--pink); color: var(--pink); }
+    .layout {
+      display: grid; grid-template-columns: 1.45fr .9fr; gap: 22px; max-width: 1180px;
+    }
+    @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+    h2.section { font-size: 14px; margin: 0 0 8px; }
+    .sub { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+    .cards { display: grid; gap: 14px; }
+    .model {
+      background: linear-gradient(180deg, #21183c, #181230);
+      border: 4px solid var(--accent, var(--orange));
+      border-radius: 18px; padding: 18px 18px 14px;
+      cursor: pointer; transition: transform .16s ease, box-shadow .16s ease;
+      box-shadow: 0 0 0 transparent;
+    }
+    .model:hover, .model.active {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 0 color-mix(in srgb, var(--accent) 70%, #000);
+    }
+    .model.orange { --accent: var(--orange); }
+    .model.cyan { --accent: var(--cyan); }
+    .top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+    .name { font-size: 16px; margin: 8px 0 0; line-height: 1.4; }
+    .badge {
+      background: color-mix(in srgb, var(--accent) 25%, #000);
+      color: var(--accent); border: 2px solid var(--accent);
+      border-radius: 999px; padding: 6px 10px; font-size: 9px; white-space: nowrap;
+    }
+    .metric-label { color: var(--muted); font-size: 13px; margin-top: 18px; }
+    .metric {
+      font-size: clamp(28px, 5vw, 42px); margin: 8px 0 6px;
+      color: var(--accent); text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+    .runs { color: #d7cfff; font-size: 13px; }
+    .panel {
+      background: #1b1434; border: 3px solid #3a2f63; border-radius: 18px; padding: 18px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 14px 0 8px; }
+    input {
+      width: 100%; background: #120d24; border: 2px solid #4a3c74; color: var(--text);
+      border-radius: 12px; padding: 12px 14px; font: inherit;
+    }
+    input:focus { outline: none; border-color: var(--pink); }
+    .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+    .swatch {
+      width: 34px; height: 34px; border-radius: 10px; border: 3px solid transparent;
+      cursor: pointer; position: relative;
+    }
+    .swatch.selected { border-color: #fff; transform: scale(1.06); }
+    .swatch.selected::after {
+      content: "✓"; position: absolute; inset: 0; display: grid; place-items: center;
+      color: #111; font-weight: 800;
+    }
+    .create {
+      width: 100%; margin-top: 22px; border: 3px solid #111; background: var(--pink);
+      color: #1a0812; border-radius: 10px; padding: 16px 12px; font-size: 12px;
+      box-shadow: 0 5px 0 #111; cursor: pointer; transition: transform .1s, box-shadow .1s;
+    }
+    .create:active { transform: translateY(4px); box-shadow: 0 1px 0 #111; }
+    .toast {
+      position: fixed; right: 18px; bottom: 18px; background: var(--green); color: #062016;
+      border: 3px solid #04140e; border-radius: 12px; padding: 12px 14px; font-size: 10px;
+      opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: none; }
+    .back { color: var(--cyan); font-size: 12px; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <a class="back" href="./index.html">← All styles</a>
+  <header>
+    <div class="brand">
+      <div class="logo"><span></span><span></span><span></span><span></span></div>
+      <h1 class="pixel">MODEL LAB</h1>
+    </div>
+    <div class="right">
+      <span class="chip pixel">1P READY</span>
+      <button class="lock pixel" type="button">LOCK LAB</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section>
+      <h2 class="pixel section">SELECT MODEL</h2>
+      <p class="sub">Each model keeps its own graph, metrics, and high scores.</p>
+      <div class="cards">
+        <article class="model orange active" data-name="Chatter Box" tabindex="0">
+          <div class="top">
+            <div>
+              <div class="pixel" style="font-size:9px;color:var(--muted)">MODEL</div>
+              <h3 class="pixel name">CHATTER BOX</h3>
+            </div>
+            <span class="badge pixel">↑ CLIMBING</span>
+          </div>
+          <div class="metric-label">Latest accuracy</div>
+          <div class="pixel metric">68.7%</div>
+          <div class="runs">2 runs</div>
+        </article>
+        <article class="model cyan" data-name="Vision Scout" tabindex="0">
+          <div class="top">
+            <div>
+              <div class="pixel" style="font-size:9px;color:var(--muted)">MODEL</div>
+              <h3 class="pixel name">VISION SCOUT</h3>
+            </div>
+            <span class="badge pixel">↑ CLIMBING</span>
+          </div>
+          <div class="metric-label">Latest accuracy</div>
+          <div class="pixel metric">81.4%</div>
+          <div class="runs">3 runs</div>
+        </article>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h2 class="pixel section">ADD MODEL</h2>
+      <p class="sub">Fresh scoreboard. Starter metrics. Ready to log.</p>
+      <label for="name">Name</label>
+      <input id="name" placeholder="e.g. Pixel Pup" />
+      <label>Accent</label>
+      <div class="swatches" id="swatches">
+        <button class="swatch selected" data-color="#ff4d94" style="background:#ff4d94" type="button" aria-label="pink"></button>
+        <button class="swatch" data-color="#48ebff" style="background:#48ebff" type="button" aria-label="cyan"></button>
+        <button class="swatch" data-color="#ffd645" style="background:#ffd645" type="button" aria-label="yellow"></button>
+        <button class="swatch" data-color="#5ef1a1" style="background:#5ef1a1" type="button" aria-label="green"></button>
+        <button class="swatch" data-color="#9d7cff" style="background:#9d7cff" type="button" aria-label="purple"></button>
+        <button class="swatch" data-color="#ff8c42" style="background:#ff8c42" type="button" aria-label="orange"></button>
+      </div>
+      <button class="create pixel" id="create" type="button">CREATE MODEL</button>
+    </aside>
+  </div>
+  <div class="toast pixel" id="toast">PLAYER 1 — MODEL SELECTED</div>
+  <script>
+    const toast = document.getElementById("toast");
+    function ping(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1400);
+    }
+    document.querySelectorAll(".model").forEach((card) => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".model").forEach((c) => c.classList.remove("active"));
+        card.classList.add("active");
+        ping("SELECTED · " + card.dataset.name.toUpperCase());
+      });
+    });
+    document.querySelectorAll(".swatch").forEach((s) => {
+      s.addEventListener("click", () => {
+        document.querySelectorAll(".swatch").forEach((x) => x.classList.remove("selected"));
+        s.classList.add("selected");
+        document.getElementById("create").style.background = s.dataset.color;
+      });
+    });
+    document.getElementById("create").addEventListener("click", () => {
+      const name = document.getElementById("name").value.trim() || "NEW MODEL";
+      ping("CREATED · " + name.toUpperCase());
+    });
+  </script>
+</body>
+</html>

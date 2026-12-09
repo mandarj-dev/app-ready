@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>D2 — Workspace</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #fafafa;
+      --panel: #ffffff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #111827;
+      --teal: #0d9488;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+      font-family: Geist, Inter, system-ui, sans-serif;
+    }
+    .bar {
+      height: 56px; border-bottom: 1px solid var(--line); background: var(--panel);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 18px; gap: 12px;
+    }
+    .logo { font-weight: 700; letter-spacing: -0.03em; }
+    .logo em { font-style: normal; color: var(--teal); }
+    .search {
+      flex: 1; max-width: 420px; border: 1px solid var(--line); border-radius: 10px;
+      padding: 9px 12px; font: inherit; background: #f9fafb;
+    }
+    .layout { display: grid; grid-template-columns: 260px 1fr 320px; min-height: calc(100vh - 56px); }
+    @media (max-width: 1100px) { .layout { grid-template-columns: 220px 1fr; } .rail { display: none; } }
+    .side, .rail, .main { background: var(--panel); }
+    .side { border-right: 1px solid var(--line); padding: 14px; }
+    .rail { border-left: 1px solid var(--line); padding: 14px; }
+    .main { padding: 16px 18px; background: #f7f7f8; }
+    .group { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 10px 4px; }
+    .item {
+      width: 100%; text-align: left; border: 0; background: transparent; padding: 9px 10px; border-radius: 8px;
+      font: inherit; cursor: pointer; color: var(--ink);
+    }
+    .item:hover, .item.on { background: #eef2f1; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip {
+      border: 1px solid var(--line); background: white; border-radius: 999px; padding: 7px 11px;
+      font-size: 13px; cursor: pointer;
+    }
+    .chip.on { border-color: #99f6e4; background: #f0fdfa; color: #0f766e; }
+    .panel {
+      background: white; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    }
+    .head {
+      display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line);
+    }
+    .head h1 { margin: 0; font-size: 16px; letter-spacing: -0.02em; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; text-align: left; }
+    th { color: var(--muted); font-weight: 600; background: #fafafa; }
+    tr { cursor: pointer; }
+    tr:hover td, tr.active td { background: #f8fffd; }
+    .mini {
+      border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: white;
+    }
+    .mini h3 { margin: 0 0 6px; font-size: 13px; }
+    .mini p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+    .btn {
+      border: 1px solid var(--line); background: white; border-radius: 8px; padding: 8px 10px; font: inherit; cursor: pointer;
+    }
+    .btn.dark { background: var(--accent); color: white; border-color: var(--accent); }
+    .spark {
+      height: 36px; display: flex; align-items: end; gap: 3px; margin-top: 10px;
+    }
+    .spark i {
+      display: block; width: 8px; border-radius: 2px 2px 0 0; background: #5eead4; opacity: .85;
+      transition: height .2s ease;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(10px);
+      background: #111827; color: white; padding: 10px 14px; border-radius: 999px; font-size: 13px;
+      opacity: 0; transition: .2s;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <div class="logo">Model<em>Lab</em></div>
+    <input class="search" id="q" placeholder="Search models, versions, notes…" />
+    <button class="btn dark" type="button" id="new">New model</button>
+  </div>
+  <div class="layout">
+    <aside class="side">
+      <div class="group">Workspace</div>
+      <button class="item on" type="button">All models</button>
+      <button class="item" type="button">Favorites</button>
+      <button class="item" type="button">Needs review</button>
+      <div class="group">Views</div>
+      <button class="item" type="button">By accuracy</button>
+      <button class="item" type="button">By latency</button>
+      <button class="item" type="button">Recent runs</button>
+    </aside>
+    <section class="main">
+      <div class="filters" id="filters">
+        <button class="chip on" type="button" data-f="all">All</button>
+        <button class="chip" type="button" data-f="climbing">Climbing</button>
+        <button class="chip" type="button" data-f="vision">Vision</button>
+        <button class="chip" type="button" data-f="chat">Chat</button>
+      </div>
+      <div class="panel">
+        <div class="head">
+          <h1>Model workspace</h1>
+          <button class="btn" type="button" id="sort">Sort: accuracy</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Model</th><th>Accuracy</th><th>Loss</th><th>Latency</th><th>Runs</th><th></th></tr>
+          </thead>
+          <tbody id="rows">
+            <tr class="active" data-tags="climbing chat" data-name="Chatter Box">
+              <td>Chatter Box</td><td>68.7%</td><td>0.93</td><td>79ms</td><td>2</td>
+              <td><button class="btn" type="button">Open</button></td>
+            </tr>
+            <tr data-tags="climbing vision" data-name="Vision Scout">
+              <td>Vision Scout</td><td>81.4%</td><td>0.48</td><td>151ms</td><td>3</td>
+              <td><button class="btn" type="button">Open</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <aside class="rail">
+      <div class="mini">
+        <h3 id="selTitle">Chatter Box</h3>
+        <p>Quick glance for the selected model. Trend is climbing on accuracy.</p>
+        <div class="spark" id="spark">
+          <i style="height:18px"></i><i style="height:22px"></i><i style="height:20px"></i><i style="height:28px"></i><i style="height:34px"></i>
+        </div>
+      </div>
+      <div class="mini">
+        <h3>Quick log</h3>
+        <p>Drop a version without leaving the list.</p>
+        <input id="ver" placeholder="v0.4" style="width:100%;margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit" />
+        <button class="btn dark" style="width:100%" type="button" id="log">Log run</button>
+      </div>
+      <div class="mini">
+        <h3>Activity</h3>
+        <p id="activity">Vision Scout updated · 2m ago</p>
+      </div>
+    </aside>
+  </div>
+  <div class="toast" id="toast">Done</div>
+  <script>
+    const toast = document.getElementById("toast");
+    const ping = (m) => { toast.textContent = m; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 1200); };
+    document.querySelectorAll(".side .item").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll(".side .item").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on");
+      ping(b.textContent);
+    }));
+    document.querySelectorAll("#filters .chip").forEach((chip) => chip.addEventListener("click", () => {
+      document.querySelectorAll("#filters .chip").forEach((c) => c.classList.remove("on"));
+      chip.classList.add("on");
+      const f = chip.dataset.f;
+      document.querySelectorAll("#rows tr").forEach((row) => {
+        row.style.display = f === "all" || row.dataset.tags.includes(f) ? "" : "none";
+      });
+    }));
+    document.querySelectorAll("#rows tr").forEach((row) => row.addEventListener("click", (e) => {
+      if (e.target.tagName === "BUTTON") return;
+      document.querySelectorAll("#rows tr").forEach((r) => r.classList.remove("active"));
+      row.classList.add("active");
+      document.getElementById("selTitle").textContent = row.dataset.name;
+      document.getElementById("activity").textContent = row.dataset.name + " selected · just now";
+      [...document.querySelectorAll("#spark i")].forEach((bar) => {
+        bar.style.height = 14 + Math.floor(Math.random() * 24) + "px";
+      });
+    }));
+    document.getElementById("log").addEventListener("click", () => {
+      ping("Logged " + (document.getElementById("ver").value || "run"));
+    });
+    document.getElementById("new").addEventListener("click", () => ping("Create drawer opened"));
+    document.getElementById("sort").addEventListener("click", () => ping("Sorted by accuracy"));
+    document.getElementById("q").addEventListener("input", (e) => {
+      const q = e.target.value.toLowerCase();
+      document.querySelectorAll("#rows tr").forEach((row) => {
+        row.style.display = row.dataset.name.toLowerCase().includes(q) ? "" : "none";
+      });
+    });
+  </script>
+</body>
+</html>

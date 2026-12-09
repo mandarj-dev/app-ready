@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>B — CRT Cabinet</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bezel: #1c2230;
+      --screen: #07140f;
+      --green: #7CFFB2;
+      --amber: #ffbf5e;
+      --cyan: #6ef7ff;
+      --pink: #ff6fb3;
+      --muted: #7f9a8d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: #0a0c12; color: #e8fff3;
+      font-family: "IBM Plex Mono", monospace;
+      display: grid; place-items: center; padding: 24px;
+    }
+    .cabinet {
+      width: min(1120px, 100%);
+      background: linear-gradient(180deg, #2a3144, #151922);
+      border: 8px solid #0b0d13;
+      border-radius: 28px;
+      box-shadow: inset 0 0 0 3px #4a5368, 0 30px 80px rgba(0,0,0,.55);
+      padding: 18px;
+      position: relative;
+    }
+    .marquee {
+      text-align: center; font-family: "Press Start 2P", monospace; font-size: 14px;
+      color: var(--amber); letter-spacing: 2px; margin-bottom: 12px;
+      text-shadow: 0 0 12px rgba(255,191,94,.45);
+    }
+    .screen {
+      background: radial-gradient(circle at 50% 20%, #0d261c, var(--screen));
+      border-radius: 16px; border: 4px solid #050705; padding: 22px;
+      position: relative; overflow: hidden;
+      box-shadow: inset 0 0 60px rgba(124,255,178,.08);
+    }
+    .screen::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,.035),
+        rgba(255,255,255,.035) 1px,
+        transparent 2px,
+        transparent 4px
+      );
+      mix-blend-mode: soft-light;
+    }
+    .glow { animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes pulse {
+      0%,100% { filter: brightness(1); }
+      50% { filter: brightness(1.12); }
+    }
+    header { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+    .brand { font-family: "Press Start 2P", monospace; font-size: 13px; color: var(--green); }
+    .status { color: var(--cyan); font-size: 12px; }
+    .layout { display: grid; grid-template-columns: 1.4fr .85fr; gap: 16px; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    .card {
+      border: 2px solid color-mix(in srgb, var(--accent) 70%, #123);
+      background: rgba(8, 28, 20, .72);
+      border-radius: 10px; padding: 14px; margin-bottom: 12px;
+      cursor: pointer; transition: .15s ease;
+    }
+    .card:hover, .card.on {
+      box-shadow: 0 0 0 1px var(--accent), 0 0 24px color-mix(in srgb, var(--accent) 35%, transparent);
+      transform: scale(1.01);
+    }
+    .card.orange { --accent: var(--amber); }
+    .card.cyan { --accent: var(--cyan); }
+    .title { font-family: "Press Start 2P", monospace; font-size: 12px; margin: 0 0 10px; color: var(--accent); }
+    .meta { color: var(--muted); font-size: 12px; }
+    .score { font-family: "Press Start 2P", monospace; font-size: 26px; margin: 10px 0 4px; color: var(--green); }
+    .panel {
+      border: 2px dashed #2f5a45; border-radius: 10px; padding: 14px; background: rgba(0,0,0,.25);
+    }
+    label { display: block; color: var(--muted); font-size: 11px; margin: 10px 0 6px; }
+    input {
+      width: 100%; background: #03140d; border: 1px solid #2f5a45; color: var(--green);
+      border-radius: 6px; padding: 10px; font: inherit;
+    }
+    .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+    .swatch {
+      width: 28px; height: 28px; border-radius: 4px; border: 1px solid #fff3; cursor: pointer;
+    }
+    .swatch.on { outline: 2px solid #fff; outline-offset: 2px; }
+    button.insert {
+      width: 100%; margin-top: 14px; background: transparent; color: var(--green);
+      border: 2px solid var(--green); padding: 12px; font-family: "Press Start 2P", monospace;
+      font-size: 10px; cursor: pointer; border-radius: 6px;
+    }
+    button.insert:hover { background: rgba(124,255,178,.1); }
+    .coin {
+      margin-top: 14px; text-align: center; color: #9aa4b8; font-size: 11px; letter-spacing: 1px;
+    }
+    .back { position: absolute; left: 18px; top: 14px; color: #9aa4b8; font-size: 12px; text-decoration: none; }
+    .cursor-blink::after { content: "█"; animation: blink 1s steps(1) infinite; margin-left: 4px; }
+    @keyframes blink { 50% { opacity: 0; } }
+  </style>
+</head>
+<body>
+  <div class="cabinet">
+    <a class="back" href="./index.html">← styles</a>
+    <div class="marquee glow">•• INSERT COIN TO TRAIN ••</div>
+    <div class="screen">
+      <header>
+        <div class="brand">MODEL LAB // CRT</div>
+        <div class="status cursor-blink">SIGNAL LOCKED</div>
+      </header>
+      <div class="layout">
+        <section>
+          <div class="card orange on" data-name="CHATTER BOX">
+            <h3 class="title">CHATTER BOX</h3>
+            <div class="meta">TREND ↑ CLIMBING · 2 RUNS</div>
+            <div class="score">68.7%</div>
+            <div class="meta">LATEST ACCURACY</div>
+          </div>
+          <div class="card cyan" data-name="VISION SCOUT">
+            <h3 class="title">VISION SCOUT</h3>
+            <div class="meta">TREND ↑ CLIMBING · 3 RUNS</div>
+            <div class="score" style="color:var(--cyan)">81.4%</div>
+            <div class="meta">LATEST ACCURACY</div>
+          </div>
+        </section>
+        <aside class="panel">
+          <div class="title" style="color:var(--pink);font-size:11px">ADD MODEL</div>
+          <label>NAME</label>
+          <input id="name" placeholder="PIXEL PUP" />
+          <label>ACCENT PHOSPHOR</label>
+          <div class="swatches" id="swatches">
+            <button class="swatch on" style="background:#7CFFB2" data-c="#7CFFB2" type="button"></button>
+            <button class="swatch" style="background:#6ef7ff" data-c="#6ef7ff" type="button"></button>
+            <button class="swatch" style="background:#ffbf5e" data-c="#ffbf5e" type="button"></button>
+            <button class="swatch" style="background:#ff6fb3" data-c="#ff6fb3" type="button"></button>
+          </div>
+          <button class="insert" id="create" type="button">[ CREATE MODEL ]</button>
+        </aside>
+      </div>
+      <div class="coin" id="feed">READY PLAYER 1</div>
+    </div>
+  </div>
+  <script>
+    const feed = document.getElementById("feed");
+    document.querySelectorAll(".card").forEach((card) => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".card").forEach((c) => c.classList.remove("on"));
+        card.classList.add("on");
+        feed.textContent = "LOADED :: " + card.dataset.name;
+      });
+    });
+    document.querySelectorAll(".swatch").forEach((s) => {
+      s.addEventListener("click", () => {
+        document.querySelectorAll(".swatch").forEach((x) => x.classList.remove("on"));
+        s.classList.add("on");
+        document.getElementById("create").style.borderColor = s.dataset.c;
+        document.getElementById("create").style.color = s.dataset.c;
+      });
+    });
+    document.getElementById("create").addEventListener("click", () => {
+      const n = document.getElementById("name").value.trim() || "NEW MODEL";
+      feed.textContent = "BOOTING :: " + n.toUpperCase();
+    });
+  </script>
+</body>
+</html>
