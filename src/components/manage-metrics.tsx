@@ -106,9 +106,12 @@ export function ManageMetrics({
               <Input
                 id="unit"
                 name="unit"
-                placeholder="%"
-                className="lab-input h-11 border-[var(--lab-line)] bg-[#0d1016]"
+                placeholder="e.g. %, ms, $, pts"
+                className="lab-input h-11 border-[var(--lab-line)] bg-[#0d1016] placeholder:text-[var(--lab-muted)]/70"
               />
+              <p className="text-[11px] leading-relaxed text-[var(--lab-muted)]">
+                Value types: % rates, ms latency, $ cost, pts score — leave blank for plain counts.
+              </p>
             </div>
           </div>
           <div className="space-y-2">

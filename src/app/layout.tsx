@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { HalftoneRimDiscs } from "@/components/halftone-rim-discs";
+import { ThemeProvider } from "@/components/theme-provider";
+import { SeasonalFx } from "@/components/seasonal-fx";
+import { ThemeFab } from "@/components/theme-fab";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -22,16 +25,23 @@ export const metadata: Metadata = {
     "Track shipment timing versions, plot match/early/late metrics, and celebrate progress.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="en"
-      className={`dark ${spaceGrotesk.variable} ${jakarta.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${spaceGrotesk.variable} ${jakarta.variable} h-full antialiased`}
     >
-      <body className="relative min-h-full flex flex-col font-sans text-[var(--lab-ink)]">
-        <HalftoneRimDiscs />
-        {children}
-        <Toaster richColors theme="dark" position="top-center" />
+      <body className="relative min-h-full flex flex-col bg-background font-sans text-[var(--lab-ink)]">
+        <ThemeProvider>
+          <HalftoneRimDiscs />
+          <SeasonalFx />
+          {children}
+          <ThemeFab />
+          <Toaster richColors position="top-center" />
+        </ThemeProvider>
       </body>
     </html>
   );

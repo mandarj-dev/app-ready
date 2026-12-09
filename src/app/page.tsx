@@ -16,15 +16,15 @@ export default async function HomePage() {
 
   const totalRuns = models.reduce((sum, m) => sum + m.runCount, 0);
   const best = models.reduce<{ name: string; value: number } | null>((acc, m) => {
-    if (m.latestAccuracy == null) return acc;
-    if (!acc || m.latestAccuracy > acc.value) {
-      return { name: m.name, value: m.latestAccuracy };
+    if (m.latestMatchPct == null) return acc;
+    if (!acc || m.latestMatchPct > acc.value) {
+      return { name: m.name, value: m.latestMatchPct };
     }
     return acc;
   }, null);
 
   return (
-    <SiteShell title="Command desk" active="Models">
+    <SiteShell title="Command desk">
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="Models" value={String(models.length)} delta="+ lab inventory" />
         <Kpi label="Total runs" value={String(totalRuns)} delta="logged versions" />
@@ -50,9 +50,9 @@ export default async function HomePage() {
           >
             <strong className="block text-sm font-bold">{model.name}</strong>
             <span className="mt-1 block text-xs font-medium text-[var(--lab-muted)]">
-              {model.latestAccuracy == null
+              {model.within1dPct == null
                 ? "No runs yet"
-                : `${model.latestAccuracy.toFixed(1)}% · ${
+                : `${model.within1dPct.toFixed(1)}% within 1d · ${
                     model.trend === "up"
                       ? "climbing"
                       : model.trend === "down"
@@ -108,9 +108,9 @@ export default async function HomePage() {
                         {model.name}
                       </td>
                       <td className="px-6 py-4 tabular-nums">
-                        {model.latestAccuracy == null
+                        {model.latestMatchPct == null
                           ? "—"
-                          : `${model.latestAccuracy.toFixed(1)}%`}
+                          : `${model.latestMatchPct.toFixed(1)}%`}
                       </td>
                       <td className="px-6 py-4">
                         <span className="inline-flex rounded-lg bg-[rgba(52,211,153,0.12)] px-2.5 py-1 text-[11px] font-bold text-[var(--lab-lime)]">

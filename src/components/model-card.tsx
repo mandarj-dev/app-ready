@@ -52,12 +52,24 @@ export function ModelCard({ model }: { model: ModelCardType }) {
         <div className="mt-6 flex items-end justify-between">
           <div>
             <p className="text-xs uppercase tracking-wide text-[var(--lab-muted)]">
-              Latest accuracy
+              Within 1 day %
             </p>
-            <p className="font-display text-4xl tabular-nums text-[var(--lab-ink)]">
-              {model.latestAccuracy == null
+            <p
+              className={`font-display text-4xl tabular-nums ${
+                model.within1dPct == null
+                  ? "text-[var(--lab-ink)]"
+                  : model.within1dPct >= 80
+                    ? "text-[var(--lab-lime)]"
+                    : model.within1dPct >= 55
+                      ? "text-[var(--lab-teal)]"
+                      : model.within1dPct >= 30
+                        ? "text-amber-300"
+                        : "text-rose-300"
+              }`}
+            >
+              {model.within1dPct == null
                 ? "—"
-                : `${model.latestAccuracy.toFixed(1)}%`}
+                : `${model.within1dPct.toFixed(1)}%`}
             </p>
           </div>
           <p className="text-sm text-[var(--lab-muted)]">

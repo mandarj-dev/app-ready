@@ -44,8 +44,7 @@ export function ModelDetailClient({
   return (
     <SiteShell
       title={model.name}
-      subtitle="Shipment timing board — charts, version table, and drawer logging."
-      active="Models"
+      subtitle="Shipment timing board — charts, inline version editing, and metric filters."
       actions={
         <form action={deleteModelAction.bind(null, model.id)}>
           <Button type="submit" variant="destructive" size="sm">

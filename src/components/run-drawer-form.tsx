@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import { upsertRunAction } from "@/lib/actions";
+import {
+  COMPUTED_METRIC_KEYS,
+  RESIDUAL_PCT_KEY,
+  applyMetricFormulas,
+  partitionSumLabel,
+} from "@/lib/metric-formulas";
 import { ENCOURAGEMENTS, type MetricDefinition, type RunWithMetrics } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,7 +92,7 @@ export function RunDrawerForm({
       const v = editing?.metrics[metric.key];
       next[metric.key] = v == null ? "" : String(v);
     }
-    setValues(next);
+    setValues(applyMetricFormulas(next));
   }, [open, editing, metrics]);
 
   useEffect(() => {
@@ -142,7 +148,7 @@ export function RunDrawerForm({
             {editing ? "Edit version" : "Add version"}
           </h2>
           <p className="mt-1.5 text-sm text-[var(--lab-muted)]">
-            Log shipment timing fields. Saved rows plot on the chart board.
+            Match + Early + Late = 100%. Within 1 day auto-sums Match + Early/Late by 1 day.
           </p>
         </div>
 
@@ -158,30 +164,56 @@ export function RunDrawerForm({
             />
           </div>
 
+          {partitionSumLabel(values) ? (
+            <p className="rounded-lg border border-[var(--lab-line)] bg-[var(--lab-panel-2)] px-3 py-2 text-xs font-medium text-[var(--lab-teal)]">
+              {partitionSumLabel(values)}
+            </p>
+          ) : null}
+
           {grouped.map((group) => (
             <div key={group.title} className="space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--lab-muted)]">
                 {group.title}
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
-                {group.items.map((metric) => (
-                  <div key={metric.key} className="space-y-2">
-                    <Label htmlFor={`drawer-${metric.key}`}>
-                      {metric.label}
-                      {metric.unit ? ` (${metric.unit})` : ""}
-                    </Label>
-                    <Input
-                      id={`drawer-${metric.key}`}
-                      type="number"
-                      step="any"
-                      value={values[metric.key] ?? ""}
-                      onChange={(e) =>
-                        setValues((v) => ({ ...v, [metric.key]: e.target.value }))
-                      }
-                      className="lab-input h-11 cursor-text border-[var(--lab-line)] bg-[#0d1016]"
-                    />
-                  </div>
-                ))}
+                {group.items.map((metric) => {
+                  const computed = COMPUTED_METRIC_KEYS.has(metric.key);
+                  const residual = metric.key === RESIDUAL_PCT_KEY;
+                  return (
+                    <div key={metric.key} className="space-y-2">
+                      <Label htmlFor={`drawer-${metric.key}`}>
+                        {metric.label}
+                        {metric.unit ? ` (${metric.unit})` : ""}
+                        {computed ? " · auto" : residual ? " · residual" : ""}
+                      </Label>
+                      <Input
+                        id={`drawer-${metric.key}`}
+                        type="number"
+                        step="any"
+                        value={values[metric.key] ?? ""}
+                        readOnly={computed}
+                        title={
+                          computed
+                            ? "Calculated from Match + Early/Late by 1 day"
+                            : residual
+                              ? "Auto: 100 − Match % − Early %"
+                              : undefined
+                        }
+                        onChange={(e) => {
+                          if (computed) return;
+                          const key = metric.key;
+                          const value = e.target.value;
+                          setValues((v) =>
+                            applyMetricFormulas({ ...v, [key]: value }, key),
+                          );
+                        }}
+                        className={`lab-input h-11 border-[var(--lab-line)] bg-[#0d1016] ${
+                          computed ? "cursor-default opacity-80" : "cursor-text"
+                        }`}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ))}

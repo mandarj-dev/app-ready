@@ -1,30 +1,30 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { lockAction } from "@/lib/actions";
 import { Button } from "@/components/ui/button";
 
-const NAV = [
-  { href: "/", label: "Models" },
-  { href: "/", label: "Runs" },
-  { href: "/", label: "Metrics" },
-  { href: "/", label: "Reports" },
-];
+const NAV = [{ href: "/", label: "Models", match: (path: string) => path === "/" || path.startsWith("/models") }] as const;
 
 export function SiteShell({
   children,
   title = "Command desk",
   subtitle,
-  active = "Models",
   actions,
 }: {
   children: React.ReactNode;
   title?: string;
   subtitle?: string;
+  /** @deprecated Unused — active nav is derived from the pathname. */
   active?: string;
   actions?: React.ReactNode;
 }) {
+  const pathname = usePathname() || "/";
+
   return (
-    <div className="relative min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="hidden border-r border-[var(--lab-line)] bg-[#0d1016]/80 backdrop-blur-sm lg:flex lg:flex-col lg:gap-1.5 lg:p-4">
+    <div className="relative z-[1] min-h-screen lg:grid lg:grid-cols-[220px_minmax(0,1fr)]">
+      <aside className="hidden border-r border-[var(--lab-line)] bg-[#0d1016]/85 backdrop-blur-sm lg:flex lg:flex-col lg:gap-1.5 lg:p-4">
         <Link href="/" className="group px-3 pb-6 pt-2">
           <p className="font-display text-[22px] font-bold tracking-tight">
             Model{" "}
@@ -32,16 +32,24 @@ export function SiteShell({
               Lab
             </span>
           </p>
+          <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--lab-muted)]">
+            Ops desk
+          </p>
         </Link>
+
+        <p className="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--lab-muted)]">
+          Navigate
+        </p>
         {NAV.map((item) => {
-          const isActive = item.label === active;
+          const isActive = item.match(pathname);
           return (
             <Link
               key={item.label}
               href={item.href}
+              aria-current={isActive ? "page" : undefined}
               className={
                 isActive
-                  ? "rounded-xl bg-[rgba(45,212,191,0.12)] px-3.5 py-3 text-sm font-medium text-[var(--lab-teal)]"
+                  ? "rounded-xl bg-[rgba(45,212,191,0.12)] px-3.5 py-3 text-sm font-semibold text-[var(--lab-teal)] ring-1 ring-[rgba(45,212,191,0.28)]"
                   : "rounded-xl px-3.5 py-3 text-sm font-medium text-[var(--lab-muted)] transition-colors hover:bg-white/5 hover:text-[var(--lab-ink)]"
               }
             >
@@ -49,8 +57,9 @@ export function SiteShell({
             </Link>
           );
         })}
+
         <div className="flex-1" />
-        <form action={lockAction} className="px-1 pb-1">
+        <form action={lockAction} className="mt-3 px-1 pb-1">
           <Button type="submit" variant="ghost" className="w-full justify-start px-3.5">
             Lock lab
           </Button>
@@ -58,15 +67,30 @@ export function SiteShell({
       </aside>
 
       <div className="relative min-w-0 px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-4 lg:hidden">
-          <Link href="/" className="font-display text-2xl font-bold tracking-tight">
-            Model <span className="text-[var(--lab-teal)]">Lab</span>
-          </Link>
-          <form action={lockAction}>
-            <Button type="submit" variant="outline" size="sm">
-              Lock lab
-            </Button>
-          </form>
+        <header className="mb-6 space-y-3 lg:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Link href="/" className="font-display text-2xl font-bold tracking-tight">
+              Model <span className="text-[var(--lab-teal)]">Lab</span>
+            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/"
+                aria-current={
+                  pathname === "/" || pathname.startsWith("/models")
+                    ? "page"
+                    : undefined
+                }
+                className="rounded-lg border border-[rgba(45,212,191,0.35)] bg-[rgba(45,212,191,0.1)] px-3 py-1.5 text-xs font-semibold text-[var(--lab-teal)]"
+              >
+                Models
+              </Link>
+              <form action={lockAction}>
+                <Button type="submit" variant="outline" size="sm">
+                  Lock lab
+                </Button>
+              </form>
+            </div>
+          </div>
         </header>
 
         <div className="mb-8 flex flex-wrap items-start justify-between gap-5">

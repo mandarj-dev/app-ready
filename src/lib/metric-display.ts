@@ -1,5 +1,11 @@
 import type { MetricDefinition, RunWithMetrics } from "@/lib/types";
 
+/** Legacy key — treated as Within 1 day %. */
+export const ACCURACY_ALIAS_KEY = "accuracy";
+export const WITHIN_1D_KEY = "within_1d_pct";
+export const MATCH_KEY = "match_pct";
+export const LATE_KEY = "late_pct";
+
 export function metricHasData(
   runs: RunWithMetrics[],
   key: string,
@@ -58,7 +64,8 @@ export function defaultMetricKeys(
   metrics: MetricDefinition[],
   runs: RunWithMetrics[],
 ): string[] {
-  const populated = populatedMetrics(metrics, runs);
+  const usable = metrics.filter((m) => m.key !== ACCURACY_ALIAS_KEY);
+  const populated = populatedMetrics(usable, runs);
   const populatedRates = rateMetrics(populated);
   if (populatedRates.length > 0) {
     return populatedRates.map((m) => m.key);
@@ -66,9 +73,9 @@ export function defaultMetricKeys(
   if (populated.length > 0) {
     return populated.slice(0, 6).map((m) => m.key);
   }
-  const rates = rateMetrics(metrics);
+  const rates = rateMetrics(usable);
   if (rates.length > 0) return rates.slice(0, 6).map((m) => m.key);
-  return metrics.slice(0, 4).map((m) => m.key);
+  return usable.slice(0, 4).map((m) => m.key);
 }
 
 export function formatMetricValue(
@@ -84,4 +91,149 @@ export function formatMetricValue(
         : Math.round(value * 10) / 10;
   if (unit === "%") return `${rounded}%`;
   return rounded.toLocaleString();
+}
+
+export type MetricGrade = "excellent" | "good" | "fair" | "poor" | "neutral";
+
+/**
+ * Color-grade a metric point vs the observed range (and % absolute scale when unit is %).
+ * Higher-is-better metrics: high = excellent. Lower-is-better: low = excellent.
+ */
+export function gradeMetricValue(
+  value: number | null | undefined,
+  metric: Pick<MetricDefinition, "higher_is_better" | "unit">,
+  peers: Array<number | null | undefined> = [],
+): MetricGrade {
+  if (value == null || Number.isNaN(value)) return "neutral";
+
+  const numericPeers = peers.filter(
+    (v): v is number => v != null && !Number.isNaN(v),
+  );
+
+  let score: number;
+  if (metric.unit === "%" && numericPeers.length < 2) {
+    score = Math.min(1, Math.max(0, value / 100));
+    if (!metric.higher_is_better) score = 1 - score;
+  } else if (numericPeers.length >= 2) {
+    const min = Math.min(...numericPeers);
+    const max = Math.max(...numericPeers);
+    if (max === min) return "good";
+    const ratio = (value - min) / (max - min);
+    score = metric.higher_is_better ? ratio : 1 - ratio;
+  } else {
+    return "neutral";
+  }
+
+  if (score >= 0.8) return "excellent";
+  if (score >= 0.55) return "good";
+  if (score >= 0.3) return "fair";
+  return "poor";
+}
+
+export function gradeTextClass(grade: MetricGrade): string {
+  switch (grade) {
+    case "excellent":
+      return "text-[var(--lab-lime)]";
+    case "good":
+      return "text-[var(--lab-teal)]";
+    case "fair":
+      return "text-amber-300";
+    case "poor":
+      return "text-rose-300";
+    default:
+      return "text-[var(--lab-ink)]";
+  }
+}
+
+export function gradeSurfaceClass(grade: MetricGrade): string {
+  switch (grade) {
+    case "excellent":
+      return "border-[rgba(52,211,153,0.35)] bg-[rgba(52,211,153,0.08)]";
+    case "good":
+      return "border-[rgba(45,212,191,0.35)] bg-[rgba(45,212,191,0.08)]";
+    case "fair":
+      return "border-[rgba(251,191,36,0.35)] bg-[rgba(251,191,36,0.08)]";
+    case "poor":
+      return "border-[rgba(251,113,133,0.35)] bg-[rgba(251,113,133,0.08)]";
+    default:
+      return "";
+  }
+}
+
+export function gradeLabel(grade: MetricGrade): string {
+  switch (grade) {
+    case "excellent":
+      return "Excellent";
+    case "good":
+      return "Good";
+    case "fair":
+      return "Fair";
+    case "poor":
+      return "Needs work";
+    default:
+      return "";
+  }
+}
+
+/**
+ * Map legacy `accuracy` onto `within_1d_pct` on a metrics bag.
+ * Prefer an existing within_1d_pct value when both are present.
+ */
+export function syncAccuracyAlias(
+  metrics: Record<string, number>,
+): Record<string, number> {
+  const next = { ...metrics };
+  if (next[ACCURACY_ALIAS_KEY] != null) {
+    if (next[WITHIN_1D_KEY] == null) {
+      next[WITHIN_1D_KEY] = next[ACCURACY_ALIAS_KEY];
+    }
+    delete next[ACCURACY_ALIAS_KEY];
+  }
+  return next;
+}
+
+/**
+ * Pick one version for top KPIs: highest Match %, then lowest Late %.
+ */
+export function selectBestVersion(
+  runs: RunWithMetrics[],
+): RunWithMetrics | null {
+  if (runs.length === 0) return null;
+
+  const ranked = [...runs].sort((a, b) => {
+    const matchA = a.metrics[MATCH_KEY];
+    const matchB = b.metrics[MATCH_KEY];
+    const hasMatchA = matchA != null;
+    const hasMatchB = matchB != null;
+    if (hasMatchA && hasMatchB && matchA !== matchB) {
+      return matchB - matchA;
+    }
+    if (hasMatchA !== hasMatchB) return hasMatchA ? -1 : 1;
+
+    const lateA = a.metrics[LATE_KEY];
+    const lateB = b.metrics[LATE_KEY];
+    const hasLateA = lateA != null;
+    const hasLateB = lateB != null;
+    if (hasLateA && hasLateB && lateA !== lateB) {
+      return lateA - lateB;
+    }
+    if (hasLateA !== hasLateB) return hasLateA ? -1 : 1;
+
+    return 0;
+  });
+
+  return ranked[0] ?? null;
+}
+
+export function bestForMetric(
+  runs: RunWithMetrics[],
+  metric: MetricDefinition,
+): number | null {
+  const values = runs
+    .map((r) => r.metrics[metric.key])
+    .filter((v): v is number => v != null);
+  if (values.length === 0) return null;
+  return metric.higher_is_better
+    ? Math.max(...values)
+    : Math.min(...values);
 }

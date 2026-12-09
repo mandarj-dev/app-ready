@@ -35,7 +35,10 @@ export type RunWithMetrics = Run & {
 };
 
 export type ModelCard = Model & {
-  latestAccuracy: number | null;
+  /** Latest Match % (headline for inventory). */
+  latestMatchPct: number | null;
+  /** Latest Within 1 day % (replaces legacy accuracy). */
+  within1dPct: number | null;
   trend: "up" | "down" | "flat" | "none";
   runCount: number;
 };

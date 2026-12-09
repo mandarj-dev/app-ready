@@ -1,7 +1,12 @@
 import { sql } from "@/lib/db";
 import {
+  ACCURACY_ALIAS_KEY,
+  MATCH_KEY,
+  WITHIN_1D_KEY,
+  syncAccuracyAlias,
+} from "@/lib/metric-display";
+import {
   DEFAULT_METRICS,
-  HEADLINE_METRIC_KEY,
   type MetricDefinition,
   type Model,
   type ModelCard,
@@ -60,7 +65,8 @@ export async function listModelCards(): Promise<ModelCard[]> {
       )
     ).map(mapRun);
 
-    let latestAccuracy: number | null = null;
+    let latestMatchPct: number | null = null;
+    let within1dPct: number | null = null;
     let trend: ModelCard["trend"] = "none";
 
     if (runs.length > 0) {
@@ -70,31 +76,40 @@ export async function listModelCards(): Promise<ModelCard[]> {
         "select metric_key, value from run_metrics where run_id = $1",
         [latestId],
       );
-      const headline =
-        latestMetrics.find((m) => m.metric_key === HEADLINE_METRIC_KEY) ??
-        latestMetrics.find((m) => m.metric_key === "accuracy") ??
-        latestMetrics[0];
-      latestAccuracy = headline ? Number(headline.value) : null;
+      const bag = syncAccuracyAlias(
+        Object.fromEntries(
+          latestMetrics.map((m) => [m.metric_key, Number(m.value)]),
+        ),
+      );
+      latestMatchPct = bag[MATCH_KEY] ?? null;
+      within1dPct = bag[WITHIN_1D_KEY] ?? null;
 
-      if (prevId && latestAccuracy != null && headline) {
+      if (prevId && latestMatchPct != null) {
         const prevMetrics = await sql<{ metric_key: string; value: number }>(
           "select metric_key, value from run_metrics where run_id = $1",
           [prevId],
         );
-        const prevHead = prevMetrics.find(
-          (m) => m.metric_key === headline.metric_key,
+        const prevBag = syncAccuracyAlias(
+          Object.fromEntries(
+            prevMetrics.map((m) => [m.metric_key, Number(m.value)]),
+          ),
         );
-        if (prevHead) {
-          const prev = Number(prevHead.value);
+        const prev = prevBag[MATCH_KEY];
+        if (prev != null) {
           trend =
-            latestAccuracy > prev ? "up" : latestAccuracy < prev ? "down" : "flat";
+            latestMatchPct > prev
+              ? "up"
+              : latestMatchPct < prev
+                ? "down"
+                : "flat";
         }
       }
     }
 
     cards.push({
       ...model,
-      latestAccuracy,
+      latestMatchPct,
+      within1dPct,
       trend,
       runCount: runs.length,
     });
@@ -117,8 +132,49 @@ export async function listMetrics(modelId: string): Promise<MetricDefinition[]> 
   ).map(mapMetric);
 }
 
+/** Copy legacy accuracy values onto within_1d_pct and drop the accuracy field. */
+async function migrateAccuracyToWithin1d(modelId: string): Promise<void> {
+  const accuracyDef = (
+    await sql(
+      "select id from metric_definitions where model_id = $1 and key = $2",
+      [modelId, ACCURACY_ALIAS_KEY],
+    )
+  )[0];
+  if (!accuracyDef) return;
+
+  const runs = (
+    await sql("select id from runs where model_id = $1", [modelId])
+  ).map((row) => String(row.id));
+
+  for (const runId of runs) {
+    const rows = await sql<{ metric_key: string; value: number }>(
+      "select metric_key, value from run_metrics where run_id = $1",
+      [runId],
+    );
+    const accuracy = rows.find((r) => r.metric_key === ACCURACY_ALIAS_KEY);
+    const within = rows.find((r) => r.metric_key === WITHIN_1D_KEY);
+    if (accuracy && !within) {
+      await sql(
+        `insert into run_metrics (id, run_id, metric_key, value)
+         values ($1, $2, $3, $4)
+         on conflict (run_id, metric_key) do update set value = excluded.value`,
+        [crypto.randomUUID(), runId, WITHIN_1D_KEY, Number(accuracy.value)],
+      );
+    }
+    await sql(
+      "delete from run_metrics where run_id = $1 and metric_key = $2",
+      [runId, ACCURACY_ALIAS_KEY],
+    );
+  }
+
+  await sql("delete from metric_definitions where id = $1", [
+    String(accuracyDef.id),
+  ]);
+}
+
 /** Ensure shipment default metrics exist on a model (idempotent). */
 export async function ensureDefaultMetrics(modelId: string): Promise<MetricDefinition[]> {
+  await migrateAccuracyToWithin1d(modelId);
   const existing = await listMetrics(modelId);
   const have = new Set(existing.map((m) => m.key));
   for (const metric of DEFAULT_METRICS) {
@@ -139,7 +195,9 @@ export async function ensureDefaultMetrics(modelId: string): Promise<MetricDefin
       ],
     );
   }
-  return listMetrics(modelId);
+  return (await listMetrics(modelId)).filter(
+    (m) => m.key !== ACCURACY_ALIAS_KEY,
+  );
 }
 
 export async function listRunsWithMetrics(
@@ -174,7 +232,7 @@ export async function listRunsWithMetrics(
 
   return runs.map((run) => ({
     ...run,
-    metrics: byRun.get(run.id) ?? {},
+    metrics: syncAccuracyAlias(byRun.get(run.id) ?? {}),
   }));
 }
 
@@ -391,8 +449,8 @@ export async function ensureDemoSeed(): Promise<void> {
       early_1d_count: 133,
       late_1d_pct: 8.2,
       late_1d_count: 98,
-      within_1d_pct: 81.3,
-      within_1d_count: 976,
+      within_1d_pct: 88.7,
+      within_1d_count: 1064,
     },
   });
   await logRun(vision.id, {
@@ -402,16 +460,16 @@ export async function ensureDemoSeed(): Promise<void> {
       shipment_volume: 1340,
       early_pct: 20.1,
       early_count: 269,
-      late_pct: 9.8,
-      late_count: 131,
+      late_pct: 5.7,
+      late_count: 76,
       match_pct: 74.2,
       match_count: 994,
       early_1d_pct: 12.4,
       early_1d_count: 166,
       late_1d_pct: 6.5,
       late_1d_count: 87,
-      within_1d_pct: 85.1,
-      within_1d_count: 1140,
+      within_1d_pct: 93.1,
+      within_1d_count: 1247,
     },
   });
   await logRun(vision.id, {
@@ -419,8 +477,8 @@ export async function ensureDemoSeed(): Promise<void> {
     notes: "Promise window tightened",
     values: {
       shipment_volume: 1410,
-      early_pct: 21.6,
-      early_count: 305,
+      early_pct: 13.8,
+      early_count: 195,
       late_pct: 7.4,
       late_count: 104,
       match_pct: 78.8,
@@ -429,8 +487,8 @@ export async function ensureDemoSeed(): Promise<void> {
       early_1d_count: 186,
       late_1d_pct: 5.1,
       late_1d_count: 72,
-      within_1d_pct: 88.4,
-      within_1d_count: 1246,
+      within_1d_pct: 97.1,
+      within_1d_count: 1369,
     },
   });
 
@@ -442,16 +500,16 @@ export async function ensureDemoSeed(): Promise<void> {
       shipment_volume: 860,
       early_pct: 14.0,
       early_count: 120,
-      late_pct: 16.2,
-      late_count: 139,
+      late_pct: 24.0,
+      late_count: 206,
       match_pct: 62.0,
       match_count: 533,
       early_1d_pct: 9.1,
       early_1d_count: 78,
       late_1d_pct: 11.4,
       late_1d_count: 98,
-      within_1d_pct: 74.5,
-      within_1d_count: 641,
+      within_1d_pct: 82.5,
+      within_1d_count: 709,
     },
   });
   await logRun(chatter.id, {
@@ -461,16 +519,16 @@ export async function ensureDemoSeed(): Promise<void> {
       shipment_volume: 920,
       early_pct: 16.8,
       early_count: 155,
-      late_pct: 13.1,
-      late_count: 121,
+      late_pct: 14.5,
+      late_count: 133,
       match_pct: 68.7,
       match_count: 632,
       early_1d_pct: 10.5,
       early_1d_count: 97,
       late_1d_pct: 8.9,
       late_1d_count: 82,
-      within_1d_pct: 79.8,
-      within_1d_count: 734,
+      within_1d_pct: 88.1,
+      within_1d_count: 811,
     },
   });
 }

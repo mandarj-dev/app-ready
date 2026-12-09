@@ -21,6 +21,7 @@ import {
   logRun,
   updateRun,
 } from "@/lib/data";
+import { applyMetricFormulasNumeric } from "@/lib/metric-formulas";
 
 async function requireMutation(): Promise<void> {
   assertSameOriginMutation(await headers());
@@ -96,7 +97,11 @@ function parseMetricValues(
     if (Number.isNaN(num)) {
       return { ok: false, error: `“${key}” must be a number.` };
     }
-    parsed[key] = num;
+    // Legacy accuracy is Within 1 day %.
+    const normalizedKey = key === "accuracy" ? "within_1d_pct" : key;
+    if (parsed[normalizedKey] == null) {
+      parsed[normalizedKey] = num;
+    }
   }
   if (Object.keys(parsed).length === 0) {
     return { ok: false, error: "Enter at least one metric value." };
@@ -115,18 +120,19 @@ export async function upsertRunAction(
 
   const parsed = parseMetricValues(payload.values);
   if (!parsed.ok) return { error: parsed.error };
+  const values = applyMetricFormulasNumeric(parsed.values);
 
   try {
     const result = payload.runId
       ? await updateRun(modelId, payload.runId, {
           version_label: version,
           notes,
-          values: parsed.values,
+          values,
         })
       : await logRun(modelId, {
           version_label: version,
           notes,
-          values: parsed.values,
+          values,
         });
     revalidatePath(`/models/${modelId}`);
     revalidatePath("/");
