@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { deleteModelAction } from "@/lib/actions";
 import type { MetricDefinition, Model, RunWithMetrics } from "@/lib/types";
 import { SiteShell } from "@/components/site-shell";
@@ -28,40 +29,61 @@ export function ModelDetailClient({
   return (
     <SiteShell
       title={model.name}
-      subtitle="Progress stage with live metrics. Edit versions below to update the chart."
+      subtitle="Shipment timing board — charts, version table, and drawer logging."
       active="Models"
       actions={
         <form action={deleteModelAction.bind(null, model.id)}>
           <Button
             type="submit"
             variant="outline"
-            className="h-10 border-rose-500/30 px-4 text-rose-300 hover:bg-rose-500/10"
+            className="h-10 cursor-pointer border-rose-500/30 px-4 text-rose-300 hover:bg-rose-500/10"
           >
             Delete model
           </Button>
         </form>
       }
     >
-      <div className="mb-6">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+        className="mb-6"
+      >
         <Link
           href="/"
-          className="inline-flex text-sm font-semibold text-[var(--lab-teal)] hover:underline"
+          className="inline-flex cursor-pointer text-sm font-semibold text-[var(--lab-teal)] hover:underline"
         >
           ← All models
         </Link>
-      </div>
+      </motion.div>
 
-      <div className="flex flex-col gap-8">
-        <Scoreboard metrics={metrics} runs={runs} bumpKey={bumpKey} />
-        <ProgressChart runs={runs} metrics={metrics} />
-        <VersionHistoryTable
-          modelId={model.id}
-          metrics={metrics}
-          runs={runs}
-          onImproved={onImproved}
-        />
-        <ManageMetrics modelId={model.id} metrics={metrics} />
-      </div>
+      <motion.div
+        className="flex flex-col gap-8"
+        initial="hidden"
+        animate="show"
+        variants={{
+          hidden: {},
+          show: { transition: { staggerChildren: 0.08 } },
+        }}
+      >
+        <motion.div variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
+          <Scoreboard metrics={metrics} runs={runs} bumpKey={bumpKey} />
+        </motion.div>
+        <motion.div variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
+          <ProgressChart runs={runs} metrics={metrics} />
+        </motion.div>
+        <motion.div variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
+          <VersionHistoryTable
+            modelId={model.id}
+            metrics={metrics}
+            runs={runs}
+            onImproved={onImproved}
+          />
+        </motion.div>
+        <motion.div variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
+          <ManageMetrics modelId={model.id} metrics={metrics} />
+        </motion.div>
+      </motion.div>
     </SiteShell>
   );
 }

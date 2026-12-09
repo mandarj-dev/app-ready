@@ -84,7 +84,7 @@ export function SiteShell({
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-[var(--lab-muted)] sm:text-[15px]">
               {subtitle ??
-                "Track models, watch trends, and log runs from one dark ops surface."}
+                "Track shipment timing, watch match trends, and log versions from one dark ops surface."}
             </p>
           </div>
           {actions ? (

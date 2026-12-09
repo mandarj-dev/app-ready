@@ -121,3 +121,76 @@
   outline: 2px solid rgba(45, 212, 191, 0.35);
   border-color: var(--lab-teal);
 }
+
+/* Interactive affordances */
+button,
+[role="button"],
+a,
+summary,
+.cursor-pointer {
+  cursor: pointer;
+}
+button:disabled,
+[aria-disabled="true"],
+.cursor-not-allowed {
+  cursor: not-allowed;
+}
+input,
+textarea,
+[contenteditable="true"],
+.cursor-text {
+  cursor: text;
+}
+select {
+  cursor: pointer;
+}
+
+@property --hr-t {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.hr-root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  animation: hr-clock 18s linear infinite;
+}
+
+@keyframes hr-clock {
+  from { --hr-t: 0; }
+  to { --hr-t: 1; }
+}
+
+.hr-corner {
+  position: absolute;
+  width: var(--hr-box, 247px);
+  height: var(--hr-box, 247px);
+}
+.hr-corner--tl { top: 0; left: 0; }
+.hr-corner--br { right: 0; bottom: 0; transform: rotate(180deg); }
+.hr-svg { display: block; }
+
+.hr-px {
+  fill: var(--hr-color, #2dd4bf);
+  transform-box: fill-box;
+  transform-origin: center;
+  --rim: clamp(0, (var(--d) - 0.6) / 0.25, 1);
+  --halftone: max(0.286, calc(0.4 + 0.6 * (1 - var(--d))));
+  --swell: calc(1 + 0.1 * sin((var(--hr-t) * 4 - var(--d) * 0.8) * 1turn));
+  --w: calc(0.5 - 0.5 * cos((var(--hr-t) * 5 - var(--u) * 0.7 + var(--j) * 0.1) * 1turn));
+  --pulse: calc(var(--w) * var(--w));
+  opacity: calc(var(--o) * (1 - var(--rim) * 0.75 * (1 - var(--pulse))));
+  transform: scale(max(0.214, calc(var(--halftone) * var(--swell) * (1 + var(--rim) * 1.2 * var(--pulse)))));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hr-root { animation: none; }
+  .hr-px {
+    opacity: var(--o);
+    transform: scale(var(--halftone));
+  }
+}

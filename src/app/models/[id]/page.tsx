@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import {
+  ensureDefaultMetrics,
   getModel,
-  listMetrics,
   listRunsWithMetrics,
 } from "@/lib/data";
 import { ModelDetailClient } from "@/components/model-detail-client";
@@ -17,7 +17,7 @@ export default async function ModelPage({
   const model = await getModel(id);
   if (!model) notFound();
   const [metrics, runs] = await Promise.all([
-    listMetrics(id),
+    ensureDefaultMetrics(id),
     listRunsWithMetrics(id),
   ]);
 

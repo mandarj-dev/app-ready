@@ -29,7 +29,7 @@ export default async function HomePage() {
         <Kpi label="Models" value={String(models.length)} delta="+ lab inventory" />
         <Kpi label="Total runs" value={String(totalRuns)} delta="logged versions" />
         <Kpi
-          label="Best accuracy"
+          label="Best match %"
           value={best ? `${best.value.toFixed(1)}%` : "—"}
           delta={best?.name ?? "No runs yet"}
         />
@@ -88,7 +88,7 @@ export default async function HomePage() {
                 <thead>
                   <tr className="text-left text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--lab-muted)]">
                     <th className="px-6 py-4">Model</th>
-                    <th className="px-6 py-4">Latest accuracy</th>
+                    <th className="px-6 py-4">Latest match %</th>
                     <th className="px-6 py-4">Trend</th>
                     <th className="px-6 py-4">Runs</th>
                     <th className="px-6 py-4" />

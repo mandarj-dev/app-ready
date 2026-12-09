@@ -3,6 +3,14 @@
 import { motion } from "framer-motion";
 import type { MetricDefinition, RunWithMetrics } from "@/lib/types";
 
+const FEATURED_KEYS = [
+  "match_pct",
+  "within_1d_pct",
+  "early_pct",
+  "late_pct",
+  "shipment_volume",
+];
+
 function bestFor(
   runs: RunWithMetrics[],
   metric: MetricDefinition,
@@ -26,22 +34,26 @@ export function Scoreboard({
   bumpKey: number;
 }) {
   const latest = runs[runs.length - 1];
+  const featured = FEATURED_KEYS.map((key) =>
+    metrics.find((m) => m.key === key),
+  ).filter((m): m is MetricDefinition => Boolean(m));
+  const display = featured.length > 0 ? featured : metrics.slice(0, 5);
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {metrics.map((metric, index) => {
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      {display.map((metric, index) => {
         const latestValue = latest?.metrics[metric.key];
         const best = bestFor(runs, metric);
         return (
           <motion.div
             key={`${metric.id}-${bumpKey}`}
-            initial={{ scale: 0.94, opacity: 0.6 }}
-            animate={{ scale: 1, opacity: 1 }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{
               type: "spring",
-              stiffness: 380,
-              damping: 18,
-              delay: index * 0.04,
+              stiffness: 360,
+              damping: 24,
+              delay: index * 0.05,
             }}
             className="lab-panel px-5 py-5"
           >

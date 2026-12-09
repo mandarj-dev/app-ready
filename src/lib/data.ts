@@ -1,6 +1,7 @@
 import { sql } from "@/lib/db";
 import {
   DEFAULT_METRICS,
+  HEADLINE_METRIC_KEY,
   type MetricDefinition,
   type Model,
   type ModelCard,
@@ -69,17 +70,22 @@ export async function listModelCards(): Promise<ModelCard[]> {
         "select metric_key, value from run_metrics where run_id = $1",
         [latestId],
       );
-      const acc = latestMetrics.find((m) => m.metric_key === "accuracy");
-      latestAccuracy = acc ? Number(acc.value) : null;
+      const headline =
+        latestMetrics.find((m) => m.metric_key === HEADLINE_METRIC_KEY) ??
+        latestMetrics.find((m) => m.metric_key === "accuracy") ??
+        latestMetrics[0];
+      latestAccuracy = headline ? Number(headline.value) : null;
 
-      if (prevId && latestAccuracy != null) {
+      if (prevId && latestAccuracy != null && headline) {
         const prevMetrics = await sql<{ metric_key: string; value: number }>(
           "select metric_key, value from run_metrics where run_id = $1",
           [prevId],
         );
-        const prevAcc = prevMetrics.find((m) => m.metric_key === "accuracy");
-        if (prevAcc) {
-          const prev = Number(prevAcc.value);
+        const prevHead = prevMetrics.find(
+          (m) => m.metric_key === headline.metric_key,
+        );
+        if (prevHead) {
+          const prev = Number(prevHead.value);
           trend =
             latestAccuracy > prev ? "up" : latestAccuracy < prev ? "down" : "flat";
         }
@@ -109,6 +115,31 @@ export async function listMetrics(modelId: string): Promise<MetricDefinition[]> 
       [modelId],
     )
   ).map(mapMetric);
+}
+
+/** Ensure shipment default metrics exist on a model (idempotent). */
+export async function ensureDefaultMetrics(modelId: string): Promise<MetricDefinition[]> {
+  const existing = await listMetrics(modelId);
+  const have = new Set(existing.map((m) => m.key));
+  for (const metric of DEFAULT_METRICS) {
+    if (have.has(metric.key)) continue;
+    await sql(
+      `insert into metric_definitions
+       (id, model_id, key, label, unit, higher_is_better, sort_order)
+       values ($1, $2, $3, $4, $5, $6, $7)
+       on conflict (model_id, key) do nothing`,
+      [
+        crypto.randomUUID(),
+        modelId,
+        metric.key,
+        metric.label,
+        metric.unit,
+        metric.higher_is_better,
+        metric.sort_order,
+      ],
+    );
+  }
+  return listMetrics(modelId);
 }
 
 export async function listRunsWithMetrics(
@@ -344,32 +375,102 @@ export async function ensureDemoSeed(): Promise<void> {
   );
   if (Number(existing[0]?.count ?? 0) > 0) return;
 
-  const vision = await createModel("Vision Scout", "teal");
+  const vision = await createModel("Lane East Hub", "teal");
   await logRun(vision.id, {
     version_label: "v0.1",
-    notes: "Baseline eval on holdout set",
-    values: { accuracy: 71.2, loss: 0.84, latency: 142 },
+    notes: "Baseline carrier window",
+    values: {
+      shipment_volume: 1200,
+      early_pct: 18.2,
+      early_count: 218,
+      late_pct: 12.4,
+      late_count: 149,
+      match_pct: 69.4,
+      match_count: 833,
+      early_1d_pct: 11.1,
+      early_1d_count: 133,
+      late_1d_pct: 8.2,
+      late_1d_count: 98,
+      within_1d_pct: 81.3,
+      within_1d_count: 976,
+    },
   });
   await logRun(vision.id, {
     version_label: "v0.2",
-    notes: "More augmentations",
-    values: { accuracy: 76.5, loss: 0.61, latency: 138 },
+    notes: "Cut late carrier lanes",
+    values: {
+      shipment_volume: 1340,
+      early_pct: 20.1,
+      early_count: 269,
+      late_pct: 9.8,
+      late_count: 131,
+      match_pct: 74.2,
+      match_count: 994,
+      early_1d_pct: 12.4,
+      early_1d_count: 166,
+      late_1d_pct: 6.5,
+      late_1d_count: 87,
+      within_1d_pct: 85.1,
+      within_1d_count: 1140,
+    },
   });
   await logRun(vision.id, {
     version_label: "v0.3",
-    notes: "Bigger backbone",
-    values: { accuracy: 81.4, loss: 0.48, latency: 151 },
+    notes: "Promise window tightened",
+    values: {
+      shipment_volume: 1410,
+      early_pct: 21.6,
+      early_count: 305,
+      late_pct: 7.4,
+      late_count: 104,
+      match_pct: 78.8,
+      match_count: 1111,
+      early_1d_pct: 13.2,
+      early_1d_count: 186,
+      late_1d_pct: 5.1,
+      late_1d_count: 72,
+      within_1d_pct: 88.4,
+      within_1d_count: 1246,
+    },
   });
 
-  const chatter = await createModel("Chatter Box", "amber");
+  const chatter = await createModel("Metro West Sort", "amber");
   await logRun(chatter.id, {
     version_label: "alpha",
-    notes: "First scored checkpoint",
-    values: { accuracy: 62.0, loss: 1.12, latency: 88 },
+    notes: "First scored week",
+    values: {
+      shipment_volume: 860,
+      early_pct: 14.0,
+      early_count: 120,
+      late_pct: 16.2,
+      late_count: 139,
+      match_pct: 62.0,
+      match_count: 533,
+      early_1d_pct: 9.1,
+      early_1d_count: 78,
+      late_1d_pct: 11.4,
+      late_1d_count: 98,
+      within_1d_pct: 74.5,
+      within_1d_count: 641,
+    },
   });
   await logRun(chatter.id, {
     version_label: "beta",
-    notes: "Prompt tuning pass",
-    values: { accuracy: 68.7, loss: 0.93, latency: 79 },
+    notes: "Dock slotting pass",
+    values: {
+      shipment_volume: 920,
+      early_pct: 16.8,
+      early_count: 155,
+      late_pct: 13.1,
+      late_count: 121,
+      match_pct: 68.7,
+      match_count: 632,
+      early_1d_pct: 10.5,
+      early_1d_count: 97,
+      late_1d_pct: 8.9,
+      late_1d_count: 82,
+      within_1d_pct: 79.8,
+      within_1d_count: 734,
+    },
   });
 }

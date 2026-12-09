@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
-import { PixelBg } from "@/components/pixel-bg";
+import { HalftoneRimDiscs } from "@/components/halftone-rim-discs";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -19,7 +19,7 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "Model Lab",
   description:
-    "Track AI model versions, plot accuracy-style metrics, and celebrate progress.",
+    "Track shipment timing versions, plot match/early/late metrics, and celebrate progress.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -29,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`dark ${spaceGrotesk.variable} ${jakarta.variable} h-full antialiased`}
     >
       <body className="relative min-h-full flex flex-col font-sans text-[var(--lab-ink)]">
-        <PixelBg />
+        <HalftoneRimDiscs />
         {children}
         <Toaster richColors theme="dark" position="top-center" />
       </body>
