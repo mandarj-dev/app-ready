@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { ensureDemoSeed, listModelCards } from "@/lib/data";
 import { SiteShell } from "@/components/site-shell";
 import { CreateModelForm } from "@/components/create-model-form";
@@ -11,6 +12,8 @@ function accentColor(key: string) {
 }
 
 export default async function HomePage() {
+  // DB seed/list can read wall-clock time (e.g. PGlite timestamps); force request time.
+  await connection();
   await ensureDemoSeed();
   const models = await listModelCards();
 

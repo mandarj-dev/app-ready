@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import {
   ensureDefaultMetrics,
   getModel,
@@ -13,6 +14,7 @@ export default async function ModelPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const { id } = await params;
   const model = await getModel(id);
   if (!model) notFound();
