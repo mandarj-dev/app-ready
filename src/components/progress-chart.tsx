@@ -17,7 +17,7 @@ import {
 } from "recharts";
 import type { MetricDefinition, RunWithMetrics } from "@/lib/types";
 
-const COLORS = ["#0d9488", "#d97706", "#e11d48", "#0284c7", "#65a30d"];
+const COLORS = ["#2dd4bf", "#fbbf24", "#fb7185", "#60a5fa", "#34d399"];
 
 type ChartType = "line" | "bar" | "area";
 
@@ -48,7 +48,7 @@ export function ProgressChart({
 
   if (runs.length === 0) {
     return (
-      <div className="flex h-72 items-center justify-center rounded-2xl border border-dashed border-[var(--lab-ink)]/20 bg-white/50">
+      <div className="flex h-72 items-center justify-center rounded-2xl border border-dashed border-[var(--lab-line)] bg-[var(--lab-panel)]">
         <p className="max-w-sm text-center text-[var(--lab-muted)]">
           No runs yet — log your first result and the chart lights up.
         </p>
@@ -58,19 +58,26 @@ export function ProgressChart({
 
   const common = (
     <>
-      <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" />
-      <XAxis dataKey="version" tick={{ fill: "#475569", fontSize: 12 }} />
-      <YAxis tick={{ fill: "#475569", fontSize: 12 }} />
-      <Tooltip />
-      <Legend />
+      <CartesianGrid strokeDasharray="3 3" stroke="#262b38" />
+      <XAxis dataKey="version" tick={{ fill: "#8b93a7", fontSize: 12 }} />
+      <YAxis tick={{ fill: "#8b93a7", fontSize: 12 }} />
+      <Tooltip
+        contentStyle={{
+          background: "#12151c",
+          border: "1px solid #343b4d",
+          borderRadius: 10,
+          color: "#eef2f7",
+        }}
+      />
+      <Legend wrapperStyle={{ color: "#8b93a7" }} />
     </>
   );
 
   return (
-    <div className="rounded-2xl border border-[var(--lab-ink)]/10 bg-white/80 p-4 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.45)]">
+    <div className="lab-panel p-4">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl text-[var(--lab-ink)]">
+          <h2 className="font-display text-[17px] font-semibold tracking-tight">
             Progress graph
           </h2>
           <p className="text-sm text-[var(--lab-muted)]">
@@ -82,7 +89,7 @@ export function ProgressChart({
           <select
             value={chartType}
             onChange={(e) => setChartType(e.target.value as ChartType)}
-            className="h-10 rounded-lg border border-input bg-white px-3 text-[var(--lab-ink)]"
+            className="lab-input h-10 rounded-lg border border-[var(--lab-line)] bg-[#0d1016] px-3 text-[var(--lab-ink)]"
           >
             <option value="line">Line</option>
             <option value="bar">Bar</option>
@@ -90,7 +97,7 @@ export function ProgressChart({
           </select>
         </label>
       </div>
-      <div className="h-80 w-full">
+      <div className="h-80 w-full rounded-xl border border-[var(--lab-line)] bg-[var(--lab-panel-2)] p-2">
         <ResponsiveContainer width="100%" height="100%">
           {chartType === "bar" ? (
             <BarChart data={data}>

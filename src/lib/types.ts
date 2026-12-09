@@ -41,11 +41,11 @@ export type ModelCard = Model & {
 };
 
 export const ACCENTS = [
-  { key: "teal", label: "Teal", swatch: "#0d9488" },
-  { key: "amber", label: "Amber", swatch: "#d97706" },
-  { key: "rose", label: "Rose", swatch: "#e11d48" },
-  { key: "sky", label: "Sky", swatch: "#0284c7" },
-  { key: "lime", label: "Lime", swatch: "#65a30d" },
+  { key: "teal", label: "Teal", swatch: "#2dd4bf" },
+  { key: "amber", label: "Amber", swatch: "#fbbf24" },
+  { key: "rose", label: "Rose", swatch: "#fb7185" },
+  { key: "sky", label: "Sky", swatch: "#60a5fa" },
+  { key: "lime", label: "Lime", swatch: "#34d399" },
 ] as const;
 
 export const DEFAULT_METRICS: Omit<

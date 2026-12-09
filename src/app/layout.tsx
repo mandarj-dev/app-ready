@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, Syne } from "next/font/google";
+import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import { PixelBg } from "@/components/pixel-bg";
 import "./globals.css";
 
-const syne = Syne({
+const spaceGrotesk = Space_Grotesk({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["500", "600", "700"],
 });
 
-const spaceGrotesk = Space_Grotesk({
+const jakarta = Plus_Jakarta_Sans({
   variable: "--font-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -24,11 +26,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${syne.variable} ${spaceGrotesk.variable} h-full antialiased`}
+      className={`dark ${spaceGrotesk.variable} ${jakarta.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans text-[var(--lab-ink)]">
+      <body className="relative min-h-full flex flex-col font-sans text-[var(--lab-ink)]">
+        <PixelBg />
         {children}
-        <Toaster richColors position="top-center" />
+        <Toaster richColors theme="dark" position="top-center" />
       </body>
     </html>
   );

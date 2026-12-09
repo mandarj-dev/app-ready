@@ -43,16 +43,16 @@ export function Scoreboard({
               damping: 18,
               delay: index * 0.04,
             }}
-            className="rounded-2xl border border-[var(--lab-ink)]/10 bg-[var(--lab-ink)] px-4 py-5 text-white shadow-[0_18px_40px_-24px_rgba(15,23,42,0.7)]"
+            className="lab-panel px-4 py-4"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--lab-muted)]">
               {metric.label}
               {metric.unit ? ` · ${metric.unit}` : ""}
             </p>
-            <p className="mt-2 font-display text-4xl tabular-nums">
+            <p className="font-display mt-1 text-[24px] font-bold tracking-tight tabular-nums">
               {latestValue == null ? "—" : latestValue}
             </p>
-            <p className="mt-2 text-sm text-[var(--lab-lime)]">
+            <p className="mt-1.5 text-sm font-semibold text-[var(--lab-lime)]">
               Best: {best == null ? "—" : best}
             </p>
           </motion.div>

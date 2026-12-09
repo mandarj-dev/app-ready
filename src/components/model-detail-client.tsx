@@ -26,11 +26,15 @@ export function ModelDetailClient({
   }, []);
 
   return (
-    <SiteShell subtitle={`${model.name} — arcade scoreboard + experiment journal.`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <SiteShell
+      title={model.name}
+      subtitle="Progress stage with live metrics. Edit versions below to update the chart."
+      active="Models"
+    >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="text-sm font-medium text-[var(--lab-teal)] hover:underline"
+          className="text-sm font-semibold text-[var(--lab-teal)] hover:underline"
         >
           ← All models
         </Link>
@@ -38,22 +42,26 @@ export function ModelDetailClient({
           <Button
             type="submit"
             variant="outline"
-            className="border-rose-300 text-rose-700"
+            className="border-rose-500/30 text-rose-300 hover:bg-rose-500/10"
           >
             Delete model
           </Button>
         </form>
       </div>
 
-      <Scoreboard metrics={metrics} runs={runs} bumpKey={bumpKey} />
-      <ProgressChart runs={runs} metrics={metrics} />
-      <VersionHistoryTable
-        modelId={model.id}
-        metrics={metrics}
-        runs={runs}
-        onImproved={onImproved}
-      />
-      <ManageMetrics modelId={model.id} metrics={metrics} />
+      <div className="grid gap-3.5 xl:grid-cols-[1.65fr_0.9fr]">
+        <div className="space-y-3.5">
+          <Scoreboard metrics={metrics} runs={runs} bumpKey={bumpKey} />
+          <ProgressChart runs={runs} metrics={metrics} />
+          <VersionHistoryTable
+            modelId={model.id}
+            metrics={metrics}
+            runs={runs}
+            onImproved={onImproved}
+          />
+        </div>
+        <ManageMetrics modelId={model.id} metrics={metrics} />
+      </div>
     </SiteShell>
   );
 }

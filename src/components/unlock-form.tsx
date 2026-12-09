@@ -20,18 +20,18 @@ export function UnlockForm() {
           autoComplete="current-password"
           required
           placeholder="Enter password"
-          className="h-12 bg-white/80 text-base"
+          className="lab-input h-12 border-[var(--lab-line)] bg-[#0d1016] text-base"
         />
       </div>
       {state?.error ? (
-        <p className="text-sm font-medium text-rose-600" role="alert">
+        <p className="text-sm font-medium text-[var(--destructive)]" role="alert">
           {state.error}
         </p>
       ) : null}
       <Button
         type="submit"
         disabled={pending}
-        className="h-12 bg-[var(--lab-teal)] text-base font-semibold text-white hover:bg-[var(--lab-teal)]/90"
+        className="h-12 bg-[var(--lab-teal)] text-base font-semibold text-[var(--primary-foreground)] hover:brightness-110"
       >
         {pending ? "Checking…" : "Enter the lab"}
       </Button>

@@ -69,7 +69,7 @@ function celebrate(onImproved: () => void) {
     particleCount: 120,
     spread: 70,
     origin: { y: 0.7 },
-    colors: ["#0d9488", "#d97706", "#65a30d", "#0284c7"],
+    colors: ["#2dd4bf", "#fbbf24", "#34d399", "#60a5fa"],
   });
   onImproved();
 }
@@ -172,10 +172,10 @@ export function VersionHistoryTable({
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-[var(--lab-ink)]/10 bg-white/85 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.45)]">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--lab-ink)]/8 px-5 py-4">
+    <section className="lab-panel overflow-hidden">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--lab-line)] px-5 py-4">
         <div>
-          <h2 className="font-display text-2xl text-[var(--lab-ink)]">
+          <h2 className="font-display text-[17px] font-semibold tracking-tight">
             Version history
           </h2>
           <p className="text-sm text-[var(--lab-muted)]">
@@ -185,7 +185,7 @@ export function VersionHistoryTable({
         <Button
           type="button"
           variant="outline"
-          className="border-[var(--lab-ink)]/15"
+          className="border-[var(--lab-line)] bg-[var(--lab-panel-2)]"
           onClick={() =>
             setRows((current) => ensureTrailingBlank([...current, blankRow(metrics)]))
           }
@@ -227,8 +227,8 @@ export function VersionHistoryTable({
                   key={row.localId}
                   className={
                     row.dirty
-                      ? "bg-[var(--lab-amber)]/8 hover:bg-[var(--lab-amber)]/12"
-                      : "hover:bg-[var(--lab-wash)]/80"
+                      ? "bg-[rgba(251,191,36,0.08)] hover:bg-[rgba(251,191,36,0.12)]"
+                      : "hover:bg-[rgba(45,212,191,0.06)]"
                   }
                 >
                   <TableCell>
@@ -238,7 +238,7 @@ export function VersionHistoryTable({
                         patchRow(row.localId, { version_label: e.target.value })
                       }
                       placeholder="v0.4"
-                      className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm outline-none focus:border-[var(--lab-teal)] focus:bg-white"
+                      className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm outline-none focus:border-[var(--lab-teal)] focus:bg-[#0d1016]"
                     />
                   </TableCell>
                   {metrics.map((metric) => (
@@ -251,7 +251,7 @@ export function VersionHistoryTable({
                           patchValue(row.localId, metric.key, e.target.value)
                         }
                         placeholder="—"
-                        className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm tabular-nums outline-none focus:border-[var(--lab-teal)] focus:bg-white"
+                        className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm tabular-nums outline-none focus:border-[var(--lab-teal)] focus:bg-[#0d1016]"
                       />
                     </TableCell>
                   ))}
@@ -262,7 +262,7 @@ export function VersionHistoryTable({
                         patchRow(row.localId, { notes: e.target.value })
                       }
                       placeholder="What changed?"
-                      className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm outline-none focus:border-[var(--lab-teal)] focus:bg-white"
+                      className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm outline-none focus:border-[var(--lab-teal)] focus:bg-[#0d1016]"
                     />
                   </TableCell>
                   <TableCell className="text-xs text-[var(--lab-muted)]">
@@ -279,7 +279,7 @@ export function VersionHistoryTable({
                         size="sm"
                         disabled={!canSave || isSaving}
                         onClick={() => saveRow(row)}
-                        className="bg-[var(--lab-teal)] text-white hover:bg-[var(--lab-teal)]/90 disabled:opacity-40"
+                        className="bg-[var(--lab-teal)] text-[var(--primary-foreground)] hover:brightness-110 disabled:opacity-40"
                       >
                         {isSaving ? "Saving…" : row.runId ? "Save" : "Add"}
                       </Button>
