@@ -1,6 +1,11 @@
 "use client";
 
 import { motion } from "framer-motion";
+import {
+  formatMetricValue,
+  metricHasData,
+  populatedMetrics,
+} from "@/lib/metric-display";
 import type { MetricDefinition, RunWithMetrics } from "@/lib/types";
 
 const FEATURED_KEYS = [
@@ -9,6 +14,7 @@ const FEATURED_KEYS = [
   "early_pct",
   "late_pct",
   "shipment_volume",
+  "accuracy",
 ];
 
 function bestFor(
@@ -28,16 +34,48 @@ export function Scoreboard({
   metrics,
   runs,
   bumpKey,
+  selectedKeys,
 }: {
   metrics: MetricDefinition[];
   runs: RunWithMetrics[];
   bumpKey: number;
+  selectedKeys?: string[];
 }) {
   const latest = runs[runs.length - 1];
+
   const featured = FEATURED_KEYS.map((key) =>
     metrics.find((m) => m.key === key),
-  ).filter((m): m is MetricDefinition => Boolean(m));
-  const display = featured.length > 0 ? featured : metrics.slice(0, 5);
+  ).filter(
+    (m): m is MetricDefinition =>
+      Boolean(m) && metricHasData(runs, m!.key),
+  );
+
+  const fromSelection = (selectedKeys ?? [])
+    .map((key) => metrics.find((m) => m.key === key))
+    .filter(
+      (m): m is MetricDefinition =>
+        Boolean(m) && metricHasData(runs, m!.key),
+    )
+    .slice(0, 5);
+
+  const populated = populatedMetrics(metrics, runs).slice(0, 5);
+
+  const display =
+    featured.length > 0
+      ? featured.slice(0, 5)
+      : fromSelection.length > 0
+        ? fromSelection
+        : populated.length > 0
+          ? populated
+          : metrics.slice(0, 5);
+
+  if (display.length === 0) {
+    return (
+      <div className="lab-panel px-5 py-8 text-center text-sm text-[var(--lab-muted)]">
+        No scored metrics yet — log a version to populate the board.
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -62,10 +100,10 @@ export function Scoreboard({
               {metric.unit ? ` · ${metric.unit}` : ""}
             </p>
             <p className="font-display mt-3 text-[28px] font-bold tracking-tight tabular-nums">
-              {latestValue == null ? "—" : latestValue}
+              {formatMetricValue(latestValue, metric.unit)}
             </p>
             <p className="mt-2 text-sm font-semibold text-[var(--lab-lime)]">
-              Best: {best == null ? "—" : best}
+              Best: {formatMetricValue(best, metric.unit)}
             </p>
           </motion.div>
         );

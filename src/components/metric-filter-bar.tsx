@@ -1,23 +1,49 @@
 "use client";
 
-import type { MetricDefinition } from "@/lib/types";
+import type { MetricDefinition, RunWithMetrics } from "@/lib/types";
+import {
+  countMetrics,
+  metricHasData,
+  populatedMetrics,
+  rateMetrics,
+  sortMetricsForFilters,
+} from "@/lib/metric-display";
 import { Button } from "@/components/ui/button";
 
 export function MetricFilterBar({
   metrics,
+  runs,
   selectedKeys,
   onChange,
   label = "Metrics",
 }: {
   metrics: MetricDefinition[];
+  runs: RunWithMetrics[];
   selectedKeys: string[];
   onChange: (keys: string[]) => void;
   label?: string;
 }) {
+  const ordered = sortMetricsForFilters(metrics, runs);
   const allKeys = metrics.map((m) => m.key);
+  const withDataKeys = populatedMetrics(metrics, runs).map((m) => m.key);
+  const rateKeys = rateMetrics(metrics).map((m) => m.key);
+  const countKeys = countMetrics(metrics).map((m) => m.key);
   const selected = new Set(selectedKeys);
-  const allSelected = allKeys.length > 0 && allKeys.every((k) => selected.has(k));
+  const allSelected =
+    allKeys.length > 0 && allKeys.every((k) => selected.has(k));
   const noneSelected = selectedKeys.length === 0;
+  const withDataSelected =
+    withDataKeys.length > 0 &&
+    withDataKeys.every((k) => selected.has(k)) &&
+    selectedKeys.length === withDataKeys.length;
+  const ratesSelected =
+    rateKeys.length > 0 &&
+    rateKeys.every((k) => selected.has(k)) &&
+    selectedKeys.length === rateKeys.length;
+  const countsSelected =
+    countKeys.length > 0 &&
+    countKeys.every((k) => selected.has(k)) &&
+    selectedKeys.length === countKeys.length;
 
   function toggleKey(key: string) {
     if (selected.has(key)) {
@@ -34,9 +60,39 @@ export function MetricFilterBar({
           {label}
           <span className="ml-2 font-medium normal-case tracking-normal text-[var(--lab-ink)]/70">
             {selectedKeys.length}/{metrics.length} shown
+            {withDataKeys.length < metrics.length
+              ? ` · ${withDataKeys.length} with data`
+              : ""}
           </span>
         </p>
         <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="xs"
+            variant={withDataSelected ? "default" : "outline"}
+            disabled={withDataKeys.length === 0 || withDataSelected}
+            onClick={() => onChange(withDataKeys)}
+          >
+            With data
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            variant={ratesSelected ? "default" : "outline"}
+            disabled={rateKeys.length === 0 || ratesSelected}
+            onClick={() => onChange(rateKeys)}
+          >
+            Rates %
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            variant={countsSelected ? "default" : "outline"}
+            disabled={countKeys.length === 0 || countsSelected}
+            onClick={() => onChange(countKeys)}
+          >
+            Counts
+          </Button>
           <Button
             type="button"
             size="xs"
@@ -59,8 +115,9 @@ export function MetricFilterBar({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {metrics.map((metric) => {
+        {ordered.map((metric) => {
           const on = selected.has(metric.key);
+          const hasData = metricHasData(runs, metric.key);
           const swatch = colorForMetric(metrics, metric.key);
           return (
             <button
@@ -68,6 +125,7 @@ export function MetricFilterBar({
               type="button"
               onClick={() => toggleKey(metric.key)}
               aria-pressed={on}
+              title={hasData ? metric.label : `${metric.label} — no values yet`}
               className={
                 on
                   ? "inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition"
@@ -79,8 +137,9 @@ export function MetricFilterBar({
                       borderColor: `${swatch}73`,
                       backgroundColor: `${swatch}1f`,
                       color: swatch,
+                      opacity: hasData ? 1 : 0.55,
                     }
-                  : undefined
+                  : { opacity: hasData ? 1 : 0.45 }
               }
             >
               <span
@@ -88,6 +147,9 @@ export function MetricFilterBar({
                 style={{ backgroundColor: on ? swatch : "#4b5568" }}
               />
               {metric.label}
+              {!hasData ? (
+                <span className="text-[10px] font-medium opacity-70">empty</span>
+              ) : null}
             </button>
           );
         })}
@@ -121,9 +183,4 @@ export function colorForMetric(
   return FILTER_COLORS[(index >= 0 ? index : 0) % FILTER_COLORS.length];
 }
 
-/** Prefer % metrics for a readable multi-line default; fall back to first four. */
-export function defaultMetricKeys(metrics: MetricDefinition[]): string[] {
-  const pct = metrics.filter((m) => m.unit === "%").map((m) => m.key);
-  if (pct.length > 0) return pct;
-  return metrics.slice(0, 4).map((m) => m.key);
-}
+export { defaultMetricKeys } from "@/lib/metric-display";

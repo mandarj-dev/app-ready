@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   flexRender,
@@ -13,23 +13,22 @@ import {
 } from "@tanstack/react-table";
 import { toast } from "sonner";
 import { deleteRunAction } from "@/lib/actions";
+import { formatMetricValue } from "@/lib/metric-display";
 import type { MetricDefinition, RunWithMetrics } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { RunDrawerForm } from "@/components/run-drawer-form";
-import {
-  MetricFilterBar,
-  defaultMetricKeys,
-} from "@/components/metric-filter-bar";
 
 export function VersionHistoryTable({
   modelId,
   metrics,
   runs,
+  selectedMetricKeys,
   onImproved,
 }: {
   modelId: string;
   metrics: MetricDefinition[];
   runs: RunWithMetrics[];
+  selectedMetricKeys: string[];
   onImproved: () => void;
 }) {
   const router = useRouter();
@@ -37,18 +36,6 @@ export function VersionHistoryTable({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<RunWithMetrics | null>(null);
   const [pending, startTransition] = useTransition();
-  const [selectedMetricKeys, setSelectedMetricKeys] = useState<string[]>(() =>
-    defaultMetricKeys(metrics),
-  );
-
-  useEffect(() => {
-    const valid = new Set(metrics.map((m) => m.key));
-    setSelectedMetricKeys((current) => {
-      const kept = current.filter((k) => valid.has(k));
-      if (kept.length > 0) return kept;
-      return defaultMetricKeys(metrics);
-    });
-  }, [metrics]);
 
   const columnVisibility = useMemo<VisibilityState>(() => {
     const visibility: VisibilityState = {};
@@ -63,7 +50,7 @@ export function VersionHistoryTable({
       id: metric.key,
       accessorFn: (row) => row.metrics[metric.key],
       header: () => (
-        <span>
+        <span className="whitespace-nowrap">
           {metric.label}
           {metric.unit ? (
             <span className="ml-1 font-normal text-[var(--lab-muted)]">
@@ -75,8 +62,8 @@ export function VersionHistoryTable({
       cell: ({ getValue }) => {
         const value = getValue<number | undefined>();
         return (
-          <span className="tabular-nums">
-            {value == null ? "—" : value}
+          <span className="tabular-nums text-[var(--lab-ink)]">
+            {formatMetricValue(value, metric.unit)}
           </span>
         );
       },
@@ -87,7 +74,9 @@ export function VersionHistoryTable({
         accessorKey: "version_label",
         header: "Version",
         cell: ({ getValue }) => (
-          <span className="font-medium">{String(getValue() ?? "")}</span>
+          <span className="font-medium whitespace-nowrap">
+            {String(getValue() ?? "")}
+          </span>
         ),
       },
       ...metricCols,
@@ -95,7 +84,7 @@ export function VersionHistoryTable({
         accessorKey: "notes",
         header: "Notes",
         cell: ({ getValue }) => (
-          <span className="max-w-[14rem] truncate text-[var(--lab-muted)]">
+          <span className="block max-w-[16rem] truncate text-[var(--lab-muted)]">
             {String(getValue() || "—")}
           </span>
         ),
@@ -165,6 +154,7 @@ export function VersionHistoryTable({
   });
 
   const visibleMetricCount = selectedMetricKeys.length;
+  const minWidthRem = Math.max(36, 12 + visibleMetricCount * 7);
 
   return (
     <>
@@ -175,7 +165,8 @@ export function VersionHistoryTable({
               Version history
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-[var(--lab-muted)]">
-              Filter metric columns, sort, and edit versions in the drawer.
+              Columns follow the shared metric filters. Empty cells stay as —
+              until a value is logged.
             </p>
           </div>
           <Button
@@ -190,15 +181,6 @@ export function VersionHistoryTable({
           </Button>
         </div>
 
-        <div className="border-b border-[var(--lab-line)] px-6 py-4">
-          <MetricFilterBar
-            metrics={metrics}
-            selectedKeys={selectedMetricKeys}
-            onChange={setSelectedMetricKeys}
-            label="Table columns"
-          />
-        </div>
-
         {runs.length === 0 ? (
           <div className="px-6 py-12 text-center text-[var(--lab-muted)]">
             No versions yet. Use{" "}
@@ -208,12 +190,15 @@ export function VersionHistoryTable({
         ) : visibleMetricCount === 0 ? (
           <div className="px-6 py-12 text-center text-[var(--lab-muted)]">
             No metric columns selected. Use{" "}
-            <strong className="text-[var(--lab-ink)]">Select all</strong> or
-            toggle metrics above.
+            <strong className="text-[var(--lab-ink)]">With data</strong> or
+            another preset above.
           </div>
         ) : (
           <div className="lab-scroll overflow-x-auto p-2 sm:p-3">
-            <table className="w-full min-w-[48rem] border-collapse text-sm">
+            <table
+              className="w-full border-collapse text-sm"
+              style={{ minWidth: `${minWidthRem}rem` }}
+            >
               <thead>
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr
@@ -221,7 +206,14 @@ export function VersionHistoryTable({
                     className="border-b border-[var(--lab-line)] text-left text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--lab-muted)]"
                   >
                     {headerGroup.headers.map((header) => (
-                      <th key={header.id} className="px-4 py-3.5">
+                      <th
+                        key={header.id}
+                        className={
+                          header.column.id === "version_label"
+                            ? "sticky left-0 z-10 bg-[#12151c] px-4 py-3.5"
+                            : "px-4 py-3.5"
+                        }
+                      >
                         {header.isPlaceholder ? null : (
                           <button
                             type="button"
@@ -251,10 +243,17 @@ export function VersionHistoryTable({
                 {table.getRowModel().rows.map((row) => (
                   <tr
                     key={row.id}
-                    className="border-b border-[var(--lab-line)] transition hover:bg-[rgba(45,212,191,0.06)]"
+                    className="group border-b border-[var(--lab-line)] transition hover:bg-[rgba(45,212,191,0.06)]"
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-4 py-3.5 align-middle">
+                      <td
+                        key={cell.id}
+                        className={
+                          cell.column.id === "version_label"
+                            ? "sticky left-0 z-10 bg-[#12151c] px-4 py-3.5 align-middle group-hover:bg-[#151922]"
+                            : "px-4 py-3.5 align-middle"
+                        }
+                      >
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext(),

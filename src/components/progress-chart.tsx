@@ -1,15 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { EChartsOption } from "echarts";
 import type { MetricDefinition, RunWithMetrics } from "@/lib/types";
-import {
-  FILTER_COLORS,
-  MetricFilterBar,
-  colorForMetric,
-  defaultMetricKeys,
-} from "@/components/metric-filter-bar";
+import { formatMetricValue } from "@/lib/metric-display";
+import { FILTER_COLORS, colorForMetric } from "@/components/metric-filter-bar";
 
 const ReactECharts = dynamic(() => import("echarts-for-react"), { ssr: false });
 
@@ -35,23 +31,13 @@ const CHART_OPTIONS: { value: ChartType; label: string }[] = [
 export function ProgressChart({
   runs,
   metrics,
+  selectedKeys,
 }: {
   runs: RunWithMetrics[];
   metrics: MetricDefinition[];
+  selectedKeys: string[];
 }) {
   const [chartType, setChartType] = useState<ChartType>("line");
-  const [selectedKeys, setSelectedKeys] = useState<string[]>(() =>
-    defaultMetricKeys(metrics),
-  );
-
-  useEffect(() => {
-    const valid = new Set(metrics.map((m) => m.key));
-    setSelectedKeys((current) => {
-      const kept = current.filter((k) => valid.has(k));
-      if (kept.length > 0) return kept;
-      return defaultMetricKeys(metrics);
-    });
-  }, [metrics]);
 
   const activeMetrics = useMemo(
     () => metrics.filter((m) => selectedKeys.includes(m.key)),
@@ -68,7 +54,7 @@ export function ProgressChart({
       return {
         backgroundColor: "transparent",
         title: {
-          text: "Select metrics to plot",
+          text: "Select metrics above to plot",
           left: "center",
           top: "middle",
           textStyle: { color: "#8b93a7", fontSize: 14, fontWeight: 500 },
@@ -77,14 +63,12 @@ export function ProgressChart({
     }
 
     if (chartType === "radar") {
-      const latest = runs[runs.length - 1];
       const indicators = activeMetrics.map((m) => ({
         name: m.label,
         max:
           Math.max(
             1,
             ...runs.map((r) => r.metrics[m.key] ?? 0),
-            latest?.metrics[m.key] ?? 0,
           ) * 1.15,
       }));
       return {
@@ -110,7 +94,9 @@ export function ProgressChart({
       const data: [number, number, number][] = [];
       runs.forEach((run, xi) => {
         activeMetrics.forEach((metric, yi) => {
-          data.push([xi, yi, run.metrics[metric.key] ?? 0]);
+          const value = run.metrics[metric.key];
+          if (value == null) return;
+          data.push([xi, yi, value]);
         });
       });
       return {
@@ -132,7 +118,7 @@ export function ProgressChart({
         },
         visualMap: {
           min: 0,
-          max: Math.max(1, ...data.map((d) => d[2])),
+          max: Math.max(1, ...data.map((d) => d[2]), 1),
           calculable: true,
           orient: "horizontal",
           left: "center",
@@ -154,23 +140,24 @@ export function ProgressChart({
     }
 
     if (chartType === "scatter") {
-      const xKey = activeMetrics[0]?.key;
-      const yKey = activeMetrics[1]?.key ?? activeMetrics[0]?.key;
+      const xMetric = activeMetrics[0];
+      const yMetric = activeMetrics[1] ?? activeMetrics[0];
+      const xKey = xMetric?.key;
+      const yKey = yMetric?.key;
       return {
         backgroundColor: "transparent",
         textStyle,
         tooltip: { trigger: "item" },
-        legend: { data: [versions.join(" / ")], show: false },
         grid: { left: 48, right: 24, top: 32, bottom: 40 },
         xAxis: {
-          name: activeMetrics[0]?.label ?? "",
+          name: xMetric?.label ?? "",
           nameTextStyle: textStyle,
           axisLabel: textStyle,
           axisLine,
           splitLine,
         },
         yAxis: {
-          name: activeMetrics[1]?.label ?? activeMetrics[0]?.label ?? "",
+          name: yMetric?.label ?? "",
           nameTextStyle: textStyle,
           axisLabel: textStyle,
           axisLine,
@@ -180,11 +167,24 @@ export function ProgressChart({
           {
             type: "scatter",
             symbolSize: 14,
-            data: runs.map((run, i) => ({
-              value: [run.metrics[xKey] ?? 0, run.metrics[yKey] ?? 0],
-              name: run.version_label,
-              itemStyle: { color: FILTER_COLORS[i % FILTER_COLORS.length] },
-            })),
+            data: runs
+              .filter(
+                (run) =>
+                  xKey &&
+                  yKey &&
+                  run.metrics[xKey] != null &&
+                  run.metrics[yKey] != null,
+              )
+              .map((run, i) => ({
+                value: [run.metrics[xKey!]!, run.metrics[yKey!]!],
+                name: run.version_label,
+                itemStyle: {
+                  color: colorForMetric(
+                    metrics,
+                    activeMetrics[i % activeMetrics.length]?.key ?? xKey!,
+                  ),
+                },
+              })),
             label: {
               show: true,
               formatter: "{b}",
@@ -196,7 +196,6 @@ export function ProgressChart({
       };
     }
 
-    // Multi-series cartesian charts (line / area / bar / composed)
     const units = Array.from(
       new Set(activeMetrics.map((m) => m.unit || "value")),
     );
@@ -213,12 +212,15 @@ export function ProgressChart({
         chartType === "bar" || (chartType === "composed" && i % 2 === 1);
       const isArea =
         chartType === "area" || (chartType === "composed" && i % 2 === 0);
+      const points = runs.map((r) =>
+        r.metrics[metric.key] == null ? null : r.metrics[metric.key],
+      );
 
       if (isBar) {
         return {
           name: seriesName,
           type: "bar" as const,
-          data: runs.map((r) => r.metrics[metric.key] ?? null),
+          data: points,
           itemStyle: { color, borderRadius: [4, 4, 0, 0] },
           yAxisIndex,
           animationDuration: 700,
@@ -229,12 +231,13 @@ export function ProgressChart({
       return {
         name: seriesName,
         type: "line" as const,
-        data: runs.map((r) => r.metrics[metric.key] ?? null),
+        data: points,
         itemStyle: { color },
         lineStyle: { width: 2.5, color },
         symbol: "circle",
         symbolSize: 8,
         showSymbol: true,
+        connectNulls: false,
         smooth: 0.35,
         yAxisIndex,
         animationDuration: 700,
@@ -253,6 +256,10 @@ export function ProgressChart({
         backgroundColor: "rgba(18,21,28,0.95)",
         borderColor: "#343b4d",
         textStyle: { color: "#eef2f7" },
+        valueFormatter: (value: unknown) => {
+          if (value == null || value === "") return "—";
+          return String(value);
+        },
       },
       legend: {
         textStyle,
@@ -278,26 +285,44 @@ export function ProgressChart({
         ? [
             {
               type: "value",
-              name: leftUnit === "%" ? "%" : leftUnit,
+              name: leftUnit === "%" ? "%" : leftUnit === "value" ? "" : leftUnit,
               nameTextStyle: textStyle,
-              axisLabel: textStyle,
+              axisLabel: {
+                ...textStyle,
+                formatter: (v: number) =>
+                  leftUnit === "%" ? `${v}%` : formatMetricValue(v),
+              },
               axisLine,
               splitLine,
+              scale: true,
             },
             {
               type: "value",
-              name: rightUnit === "%" ? "%" : rightUnit,
+              name:
+                rightUnit === "%" ? "%" : rightUnit === "value" ? "" : rightUnit,
               nameTextStyle: textStyle,
-              axisLabel: textStyle,
+              axisLabel: {
+                ...textStyle,
+                formatter: (v: number) =>
+                  rightUnit === "%" ? `${v}%` : formatMetricValue(v),
+              },
               axisLine,
               splitLine: { show: false },
+              scale: true,
             },
           ]
         : {
             type: "value",
-            axisLabel: textStyle,
+            axisLabel: {
+              ...textStyle,
+              formatter: (v: number) =>
+                activeMetrics.every((m) => m.unit === "%")
+                  ? `${v}%`
+                  : formatMetricValue(v),
+            },
             axisLine,
             splitLine,
+            scale: true,
           },
       series,
     };
@@ -322,8 +347,8 @@ export function ProgressChart({
             Progress board
           </h2>
           <p className="mt-1.5 text-sm text-[var(--lab-muted)]">
-            Multi-line by default — filter metrics to compare series side by
-            side.
+            One line per filtered metric. Gaps stay open where a version has no
+            value.
           </p>
         </div>
         <label className="flex items-center gap-3 text-sm text-[var(--lab-muted)]">
@@ -340,15 +365,6 @@ export function ProgressChart({
             ))}
           </select>
         </label>
-      </div>
-
-      <div className="mb-5">
-        <MetricFilterBar
-          metrics={metrics}
-          selectedKeys={selectedKeys}
-          onChange={setSelectedKeys}
-          label="Chart metrics"
-        />
       </div>
 
       <div className="h-[26rem] w-full rounded-xl border border-[var(--lab-line)] bg-[var(--lab-panel-2)] p-3 sm:p-4">

@@ -1,15 +1,17 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { deleteModelAction } from "@/lib/actions";
+import { defaultMetricKeys } from "@/lib/metric-display";
 import type { MetricDefinition, Model, RunWithMetrics } from "@/lib/types";
 import { SiteShell } from "@/components/site-shell";
 import { Scoreboard } from "@/components/scoreboard";
 import { ProgressChart } from "@/components/progress-chart";
 import { VersionHistoryTable } from "@/components/version-history-table";
 import { ManageMetrics } from "@/components/manage-metrics";
+import { MetricFilterBar } from "@/components/metric-filter-bar";
 import { Button } from "@/components/ui/button";
 
 export function ModelDetailClient({
@@ -22,6 +24,19 @@ export function ModelDetailClient({
   runs: RunWithMetrics[];
 }) {
   const [bumpKey, setBumpKey] = useState(0);
+  const [selectedKeys, setSelectedKeys] = useState<string[]>(() =>
+    defaultMetricKeys(metrics, runs),
+  );
+
+  useEffect(() => {
+    const valid = new Set(metrics.map((m) => m.key));
+    setSelectedKeys((current) => {
+      const kept = current.filter((k) => valid.has(k));
+      if (kept.length > 0) return kept;
+      return defaultMetricKeys(metrics, runs);
+    });
+  }, [metrics, runs]);
+
   const onImproved = useCallback(() => {
     setBumpKey((k) => k + 1);
   }, []);
@@ -62,21 +77,63 @@ export function ModelDetailClient({
           show: { transition: { staggerChildren: 0.08 } },
         }}
       >
-        <motion.div variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
-          <Scoreboard metrics={metrics} runs={runs} bumpKey={bumpKey} />
+        <motion.div
+          variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
+        >
+          <Scoreboard
+            metrics={metrics}
+            runs={runs}
+            bumpKey={bumpKey}
+            selectedKeys={selectedKeys}
+          />
         </motion.div>
-        <motion.div variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
-          <ProgressChart runs={runs} metrics={metrics} />
+
+        <motion.div
+          variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
+        >
+          <section className="lab-panel p-5 sm:p-6">
+            <div className="mb-4">
+              <h2 className="font-display text-lg font-semibold tracking-tight">
+                Metric filters
+              </h2>
+              <p className="mt-1.5 text-sm text-[var(--lab-muted)]">
+                Defaults to rates that already have values. Chart lines and
+                table columns stay in sync.
+              </p>
+            </div>
+            <MetricFilterBar
+              metrics={metrics}
+              runs={runs}
+              selectedKeys={selectedKeys}
+              onChange={setSelectedKeys}
+              label="Active metrics"
+            />
+          </section>
         </motion.div>
-        <motion.div variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
+
+        <motion.div
+          variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
+        >
+          <ProgressChart
+            runs={runs}
+            metrics={metrics}
+            selectedKeys={selectedKeys}
+          />
+        </motion.div>
+        <motion.div
+          variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
+        >
           <VersionHistoryTable
             modelId={model.id}
             metrics={metrics}
             runs={runs}
+            selectedMetricKeys={selectedKeys}
             onImproved={onImproved}
           />
         </motion.div>
-        <motion.div variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}>
+        <motion.div
+          variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
+        >
           <ManageMetrics modelId={model.id} metrics={metrics} />
         </motion.div>
       </motion.div>
