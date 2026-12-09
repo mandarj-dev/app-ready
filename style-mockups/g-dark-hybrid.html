@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>D4 — Dark Ops Hybrid</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b0f;
+      --panel: #12151c;
+      --panel-2: #181c26;
+      --ink: #eef2f7;
+      --muted: #8b93a7;
+      --line: #262b38;
+      --line-strong: #343b4d;
+      --accent: #2dd4bf;
+      --accent-dim: rgba(45, 212, 191, 0.12);
+      --accent-ink: #042f2e;
+      --blue: #60a5fa;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 80% 50% at 70% -10%, rgba(45, 212, 191, 0.08), transparent 55%),
+        radial-gradient(ellipse 50% 40% at 0% 100%, rgba(96, 165, 250, 0.06), transparent 45%),
+        var(--bg);
+    }
+    @media (max-width: 960px) {
+      body { grid-template-columns: 1fr; }
+      aside { display: none; }
+    }
+
+    aside {
+      background: #0d1016;
+      border-right: 1px solid var(--line);
+      padding: 20px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .brand {
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: -0.04em;
+      padding: 8px 12px 22px;
+    }
+    .brand span { color: var(--accent); }
+    .nav-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 10px;
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,.04); color: var(--ink); }
+    .nav-btn.active {
+      background: var(--accent-dim);
+      color: var(--accent);
+    }
+
+    main { padding: 22px 24px 28px; min-width: 0; }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: end;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: clamp(26px, 3vw, 34px);
+      margin: 0;
+      letter-spacing: -0.04em;
+      font-weight: 700;
+    }
+    .sub { color: var(--muted); margin: 6px 0 0; font-size: 14px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--panel-2);
+      color: var(--ink);
+      padding: 10px 14px;
+      font: inherit;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: border-color .15s, background .15s, transform .12s;
+    }
+    button:hover { border-color: #4a5368; }
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    button.primary:hover { filter: brightness(1.06); }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      transition: transform .15s ease, border-color .15s;
+    }
+    .kpi:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+    .kpi .label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+    .kpi .value {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      margin-top: 8px;
+      letter-spacing: -0.03em;
+    }
+    .kpi .delta { font-size: 12px; margin-top: 6px; color: var(--ok); font-weight: 600; }
+
+    .switcher {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .model-chip {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+      min-width: 168px;
+      text-align: left;
+      transition: border-color .15s, background .15s, transform .12s;
+    }
+    .model-chip:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+    .model-chip.on {
+      border-color: rgba(45, 212, 191, 0.45);
+      background: var(--accent-dim);
+    }
+    .model-chip strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .model-chip span { color: var(--muted); font-size: 12px; font-weight: 500; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.65fr .9fr;
+      gap: 14px;
+    }
+    @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .card-pad { padding: 16px; }
+    .card-h {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .card-h h2, .card-pad > h2 {
+      margin: 0;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+    .lead { margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .stat .k {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .stat .v {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      margin-top: 4px;
+      letter-spacing: -0.03em;
+    }
+
+    .chart {
+      height: 210px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(45, 212, 191, 0.06), transparent 40%),
+        var(--panel-2);
+      position: relative;
+      overflow: hidden;
+    }
+    .chart svg { width: 100%; height: 100%; display: block; }
+    .point {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0d1016;
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.2);
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+    }
+    .tip {
+      position: absolute;
+      background: #05070b;
+      color: white;
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      pointer-events: none;
+      opacity: 0;
+      transition: .15s;
+      z-index: 2;
+    }
+    .tip.show { opacity: 1; }
+
+    .table-wrap { margin-top: 14px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      font-weight: 700;
+    }
+    tbody tr { cursor: pointer; transition: background .12s; }
+    tbody tr:hover td, tbody tr.selected td { background: rgba(45, 212, 191, 0.06); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--ok);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .rail { display: grid; gap: 14px; align-content: start; }
+    .feed { display: grid; gap: 8px; max-height: 260px; overflow: auto; padding: 12px 16px 16px; }
+    .event {
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 10px 12px;
+      background: var(--panel-2);
+      cursor: pointer;
+      transition: border-color .12s, background .12s;
+    }
+    .event:hover { border-color: var(--line-strong); background: #1c2130; }
+    .event b { display: block; font-size: 13px; font-weight: 650; }
+    .event span { color: var(--muted); font-size: 12px; }
+
+    .form { padding: 16px; display: grid; gap: 12px; }
+    label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    input {
+      width: 100%;
+      margin-top: 6px;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      background: #0d1016;
+      color: var(--ink);
+    }
+    input:focus { outline: 2px solid rgba(45, 212, 191, 0.35); border-color: var(--accent); }
+    .swatches { display: flex; gap: 8px; margin-top: 8px; }
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+    .swatch.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+    .inventory { margin-top: 14px; }
+    .filter {
+      width: 180px;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font: inherit;
+      background: #0d1016;
+      color: var(--ink);
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #05070b;
+      color: white;
+      border: 1px solid var(--line-strong);
+      padding: 12px 14px;
+      border-radius: 12px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: .2s;
+      z-index: 20;
+    }
+    .toast.show { opacity: 1; transform: none; }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">Model <span>Lab</span></div>
+    <button class="nav-btn active" type="button">Models</button>
+    <button class="nav-btn" type="button">Runs</button>
+    <button class="nav-btn" type="button">Metrics</button>
+    <button class="nav-btn" type="button">Reports</button>
+    <div style="flex:1"></div>
+    <button class="nav-btn" type="button">Settings</button>
+    <button class="nav-btn" type="button">Lock lab</button>
+  </aside>
+
+  <main>
+    <div class="top">
+      <div>
+        <h1>Command desk</h1>
+        <p class="sub">Track models, watch trends, and log runs from one dark ops surface.</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="exportBtn">Export CSV</button>
+        <button type="button" id="range">Last 7 runs</button>
+        <button class="primary" type="button" id="newBtn">New model</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="label">Models</div><div class="value">2</div><div class="delta">+1 this week</div></div>
+      <div class="kpi"><div class="label">Total runs</div><div class="value">5</div><div class="delta">+2 vs last week</div></div>
+      <div class="kpi"><div class="label">Best accuracy</div><div class="value">81.4%</div><div class="delta">Vision Scout</div></div>
+      <div class="kpi"><div class="label">Avg latency</div><div class="value">119ms</div><div class="delta" style="color:var(--amber)">Watch latency spikes</div></div>
+    </div>
+
+    <div class="switcher" id="switcher">
+      <button class="model-chip on" type="button" data-name="Chatter Box" data-acc="68.7" data-loss="0.93" data-lat="79" data-points="5,28 28,24 52,18 76,14 95,10">
+        <strong>Chatter Box</strong><span>68.7% · climbing</span>
+      </button>
+      <button class="model-chip" type="button" data-name="Vision Scout" data-acc="81.4" data-loss="0.48" data-lat="151" data-points="5,30 28,22 52,16 76,11 95,8">
+        <strong>Vision Scout</strong><span>81.4% · climbing</span>
+      </button>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-pad">
+          <h2 id="title">Chatter Box</h2>
+          <p class="lead">Progress stage with live callouts. Click chart points or version rows.</p>
+          <div class="stats">
+            <div class="stat"><div class="k">Accuracy</div><div class="v" id="acc">68.7%</div></div>
+            <div class="stat"><div class="k">Loss</div><div class="v" id="loss">0.93</div></div>
+            <div class="stat"><div class="k">Latency</div><div class="v" id="lat">79ms</div></div>
+          </div>
+          <div class="chart" id="chart">
+            <svg viewBox="0 0 100 40" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="fillGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.28" />
+                  <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <polygon id="area" fill="url(#fillGrad)" points="5,40 5,28 28,24 52,18 76,14 95,10 95,40" />
+              <polyline id="line" fill="none" stroke="#2dd4bf" stroke-width="1.4"
+                points="5,28 28,24 52,18 76,14 95,10" />
+            </svg>
+            <div class="point" style="left:28%;top:60%" data-label="v0.1 · 62.0%"></div>
+            <div class="point" style="left:52%;top:45%" data-label="v0.2 · 65.4%"></div>
+            <div class="point" style="left:76%;top:35%" data-label="beta · 68.7%"></div>
+            <div class="tip" id="tip">tip</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Version</th><th>Accuracy</th><th>Loss</th><th>Latency</th></tr></thead>
+              <tbody id="versions">
+                <tr><td>alpha</td><td>62.0%</td><td>1.12</td><td>88ms</td></tr>
+                <tr class="selected"><td>beta</td><td>68.7%</td><td>0.93</td><td>79ms</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <div class="rail">
+        <section class="card">
+          <div class="card-h"><h2>Live activity</h2></div>
+          <div class="feed" id="feed">
+            <div class="event"><b>Vision Scout logged v0.3</b><span>accuracy +4.9 · 3m ago</span></div>
+            <div class="event"><b>Metric set updated</b><span>latency marked lower-is-better</span></div>
+            <div class="event"><b>Chatter Box climbing</b><span>2 consecutive gains</span></div>
+            <div class="event"><b>Export ready</b><span>weekly report.csv</span></div>
+          </div>
+        </section>
+
+        <section class="card" id="drawer">
+          <div class="card-h"><h2>Create model</h2></div>
+          <div class="form">
+            <div>
+              <label for="name">Name</label>
+              <input id="name" placeholder="e.g. Retrieval Scout" />
+            </div>
+            <div>
+              <label>Accent</label>
+              <div class="swatches" id="swatches">
+                <button class="swatch on" style="background:#2dd4bf" type="button"></button>
+                <button class="swatch" style="background:#60a5fa" type="button"></button>
+                <button class="swatch" style="background:#fbbf24" type="button"></button>
+                <button class="swatch" style="background:#fb7185" type="button"></button>
+              </div>
+            </div>
+            <button class="primary" type="button" id="create">Create model</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="card inventory">
+      <div class="card-h">
+        <h2>Model inventory</h2>
+        <input class="filter" id="search" placeholder="Filter models…" />
+      </div>
+      <table>
+        <thead>
+          <tr><th>Model</th><th>Latest accuracy</th><th>Trend</th><th>Runs</th><th>Updated</th></tr>
+        </thead>
+        <tbody id="tbody">
+          <tr class="selected" data-name="Chatter Box">
+            <td><span class="dot" style="background:#fbbf24"></span>Chatter Box</td>
+            <td>68.7%</td>
+            <td><span class="pill">↑ Climbing</span></td>
+            <td>2</td>
+            <td>Today</td>
+          </tr>
+          <tr data-name="Vision Scout">
+            <td><span class="dot" style="background:#2dd4bf"></span>Vision Scout</td>
+            <td>81.4%</td>
+            <td><span class="pill">↑ Climbing</span></td>
+            <td>3</td>
+            <td>Today</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">Saved</div>
+  <script>
+    const toast = document.getElementById("toast");
+    const tip = document.getElementById("tip");
+    const ping = (m) => {
+      toast.textContent = m;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1400);
+    };
+
+    document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      ping(b.textContent + " selected");
+    }));
+
+    const selectModel = (name, chip) => {
+      document.querySelectorAll(".model-chip").forEach((c) => c.classList.remove("on"));
+      if (chip) chip.classList.add("on");
+      else {
+        document.querySelectorAll(".model-chip").forEach((c) => {
+          if (c.dataset.name === name) c.classList.add("on");
+        });
+      }
+      const active = document.querySelector(".model-chip.on");
+      document.getElementById("title").textContent = active.dataset.name;
+      document.getElementById("acc").textContent = active.dataset.acc + "%";
+      document.getElementById("loss").textContent = active.dataset.loss;
+      document.getElementById("lat").textContent = active.dataset.lat + "ms";
+      document.getElementById("line").setAttribute("points", active.dataset.points);
+      const pts = active.dataset.points.split(" ").map((p) => p.split(","));
+      const area = ["5,40", ...active.dataset.points.split(" "), "95,40"].join(" ");
+      document.getElementById("area").setAttribute("points", area);
+      document.querySelectorAll("#tbody tr").forEach((r) => {
+        r.classList.toggle("selected", r.dataset.name === name);
+      });
+      ping("Monitoring " + name);
+    };
+
+    document.querySelectorAll(".model-chip").forEach((chip) => chip.addEventListener("click", () => {
+      selectModel(chip.dataset.name, chip);
+    }));
+
+    document.querySelectorAll("#tbody tr").forEach((row) => row.addEventListener("click", () => {
+      selectModel(row.dataset.name);
+    }));
+
+    document.getElementById("search").addEventListener("input", (e) => {
+      const q = e.target.value.toLowerCase();
+      document.querySelectorAll("#tbody tr").forEach((row) => {
+        row.style.display = row.dataset.name.toLowerCase().includes(q) ? "" : "none";
+      });
+    });
+
+    document.querySelectorAll(".swatch").forEach((s) => s.addEventListener("click", () => {
+      document.querySelectorAll(".swatch").forEach((x) => x.classList.remove("on"));
+      s.classList.add("on");
+    }));
+
+    document.querySelectorAll(".point").forEach((p) => {
+      p.addEventListener("mouseenter", () => {
+        const r = p.getBoundingClientRect();
+        const c = document.getElementById("chart").getBoundingClientRect();
+        tip.textContent = p.dataset.label;
+        tip.style.left = r.left - c.left + 14 + "px";
+        tip.style.top = r.top - c.top - 34 + "px";
+        tip.classList.add("show");
+      });
+      p.addEventListener("mouseleave", () => tip.classList.remove("show"));
+      p.addEventListener("click", () => ping(p.dataset.label));
+    });
+
+    document.querySelectorAll("#versions tr").forEach((row) => row.addEventListener("click", () => {
+      document.querySelectorAll("#versions tr").forEach((r) => r.classList.remove("selected"));
+      row.classList.add("selected");
+      ping("Focused " + row.children[0].textContent);
+    }));
+
+    document.querySelectorAll(".event").forEach((e) => e.addEventListener("click", () => ping(e.querySelector("b").textContent)));
+    document.getElementById("create").addEventListener("click", () => {
+      const n = document.getElementById("name").value.trim() || "Untitled model";
+      ping("Created " + n);
+    });
+    document.getElementById("exportBtn").addEventListener("click", () => ping("Export queued"));
+    document.getElementById("range").addEventListener("click", () => ping("Range: last 7 runs"));
+    document.getElementById("newBtn").addEventListener("click", () => {
+      document.getElementById("name").focus();
+      ping("Ready to create");
+    });
+  </script>
+</body>
+</html>
