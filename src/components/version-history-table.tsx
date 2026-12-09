@@ -102,7 +102,6 @@ export function VersionHistoryTable({
               type="button"
               size="sm"
               variant="outline"
-              className="h-9 cursor-pointer border-[var(--lab-line)] px-3"
               onClick={() => {
                 setEditing(row.original);
                 setDrawerOpen(true);
@@ -113,8 +112,7 @@ export function VersionHistoryTable({
             <Button
               type="button"
               size="sm"
-              variant="outline"
-              className="h-9 cursor-pointer border-rose-500/30 px-3 text-rose-300 hover:bg-rose-500/10 disabled:cursor-not-allowed"
+              variant="destructive"
               disabled={pending}
               onClick={() => {
                 startTransition(async () => {
@@ -155,7 +153,7 @@ export function VersionHistoryTable({
           </div>
           <Button
             type="button"
-            className="h-10 shrink-0 cursor-pointer bg-[var(--lab-teal)] px-4 font-semibold text-[var(--primary-foreground)] hover:brightness-110"
+            className="shrink-0"
             onClick={() => {
               setEditing(null);
               setDrawerOpen(true);
@@ -171,7 +169,7 @@ export function VersionHistoryTable({
             open the drawer and log your first shipment metrics.
           </div>
         ) : (
-          <div className="overflow-x-auto p-2 sm:p-3">
+          <div className="lab-scroll overflow-x-auto p-2 sm:p-3">
             <table className="w-full min-w-[72rem] border-collapse text-sm">
               <thead>
                 {table.getHeaderGroups().map((headerGroup) => (

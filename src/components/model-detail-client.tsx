@@ -33,11 +33,7 @@ export function ModelDetailClient({
       active="Models"
       actions={
         <form action={deleteModelAction.bind(null, model.id)}>
-          <Button
-            type="submit"
-            variant="outline"
-            className="h-10 cursor-pointer border-rose-500/30 px-4 text-rose-300 hover:bg-rose-500/10"
-          >
+          <Button type="submit" variant="destructive" size="sm">
             Delete model
           </Button>
         </form>

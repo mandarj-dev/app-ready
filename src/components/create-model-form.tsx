@@ -61,11 +61,7 @@ export function CreateModelForm() {
             {state.error}
           </p>
         ) : null}
-        <Button
-          type="submit"
-          disabled={pending}
-          className="mt-1 h-11 bg-[var(--lab-teal)] font-semibold text-[var(--primary-foreground)] hover:brightness-110"
-        >
+        <Button type="submit" size="lg" disabled={pending} className="mt-1 w-full">
           {pending ? "Creating…" : "Create model"}
         </Button>
       </div>

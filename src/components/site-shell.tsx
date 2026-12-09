@@ -51,11 +51,7 @@ export function SiteShell({
         })}
         <div className="flex-1" />
         <form action={lockAction} className="px-1 pb-1">
-          <Button
-            type="submit"
-            variant="ghost"
-            className="h-10 w-full justify-start px-3.5 text-[var(--lab-muted)] hover:bg-white/5 hover:text-[var(--lab-ink)]"
-          >
+          <Button type="submit" variant="ghost" className="w-full justify-start px-3.5">
             Lock lab
           </Button>
         </form>
@@ -67,11 +63,7 @@ export function SiteShell({
             Model <span className="text-[var(--lab-teal)]">Lab</span>
           </Link>
           <form action={lockAction}>
-            <Button
-              type="submit"
-              variant="outline"
-              className="h-10 border-[var(--lab-line)] bg-[var(--lab-panel)] px-4"
-            >
+            <Button type="submit" variant="outline" size="sm">
               Lock lab
             </Button>
           </form>

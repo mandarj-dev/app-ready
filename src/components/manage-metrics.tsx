@@ -63,12 +63,7 @@ export function ManageMetrics({
                   action={deleteMetricAction.bind(null, modelId, metric.id)}
                   className="shrink-0"
                 >
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    size="sm"
-                    className="h-9 border-[var(--lab-line)] px-3 text-[var(--lab-muted)] hover:text-[var(--lab-ink)]"
-                  >
+                  <Button type="submit" variant="destructive" size="sm">
                     Remove
                   </Button>
                 </form>
@@ -133,11 +128,7 @@ export function ManageMetrics({
               {state.error}
             </p>
           ) : null}
-          <Button
-            type="submit"
-            disabled={pending}
-            className="mt-1 h-11 bg-[var(--lab-teal)] font-semibold text-[var(--primary-foreground)] hover:brightness-110"
-          >
+          <Button type="submit" size="lg" disabled={pending} className="mt-1 w-full">
             {pending ? "Adding…" : "Add metric"}
           </Button>
         </form>

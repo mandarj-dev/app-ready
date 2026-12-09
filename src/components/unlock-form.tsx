@@ -28,11 +28,7 @@ export function UnlockForm() {
           {state.error}
         </p>
       ) : null}
-      <Button
-        type="submit"
-        disabled={pending}
-        className="h-12 bg-[var(--lab-teal)] text-base font-semibold text-[var(--primary-foreground)] hover:brightness-110"
-      >
+      <Button type="submit" size="lg" disabled={pending} className="w-full text-base">
         {pending ? "Checking…" : "Enter the lab"}
       </Button>
     </form>

@@ -146,7 +146,7 @@ export function RunDrawerForm({
           </p>
         </div>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+        <div className="lab-scroll flex-1 space-y-6 overflow-y-auto px-6 py-5">
           <div className="space-y-2">
             <Label htmlFor="drawer-version">Version</Label>
             <Input
@@ -202,7 +202,8 @@ export function RunDrawerForm({
           <Button
             type="button"
             variant="outline"
-            className="h-11 flex-1 cursor-pointer border-[var(--lab-line)]"
+            size="lg"
+            className="flex-1"
             onClick={onClose}
             disabled={pending}
           >
@@ -210,7 +211,8 @@ export function RunDrawerForm({
           </Button>
           <Button
             type="button"
-            className="h-11 flex-1 cursor-pointer bg-[var(--lab-teal)] font-semibold text-[var(--primary-foreground)] hover:brightness-110 disabled:cursor-not-allowed"
+            size="lg"
+            className="flex-1"
             onClick={save}
             disabled={pending || !version.trim()}
           >
