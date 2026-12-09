@@ -1,13 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { EChartsOption } from "echarts";
 import type { MetricDefinition, RunWithMetrics } from "@/lib/types";
+import {
+  FILTER_COLORS,
+  MetricFilterBar,
+  colorForMetric,
+  defaultMetricKeys,
+} from "@/components/metric-filter-bar";
 
 const ReactECharts = dynamic(() => import("echarts-for-react"), { ssr: false });
-
-const COLORS = ["#2dd4bf", "#fbbf24", "#fb7185", "#60a5fa", "#34d399", "#a78bfa", "#f472b6"];
 
 type ChartType =
   | "line"
@@ -19,7 +23,7 @@ type ChartType =
   | "heatmap";
 
 const CHART_OPTIONS: { value: ChartType; label: string }[] = [
-  { value: "line", label: "Line" },
+  { value: "line", label: "Multi-line" },
   { value: "area", label: "Area" },
   { value: "bar", label: "Bar" },
   { value: "composed", label: "Composed" },
@@ -37,8 +41,17 @@ export function ProgressChart({
 }) {
   const [chartType, setChartType] = useState<ChartType>("line");
   const [selectedKeys, setSelectedKeys] = useState<string[]>(() =>
-    metrics.slice(0, 4).map((m) => m.key),
+    defaultMetricKeys(metrics),
   );
+
+  useEffect(() => {
+    const valid = new Set(metrics.map((m) => m.key));
+    setSelectedKeys((current) => {
+      const kept = current.filter((k) => valid.has(k));
+      if (kept.length > 0) return kept;
+      return defaultMetricKeys(metrics);
+    });
+  }, [metrics]);
 
   const activeMetrics = useMemo(
     () => metrics.filter((m) => selectedKeys.includes(m.key)),
@@ -51,15 +64,28 @@ export function ProgressChart({
     const axisLine = { lineStyle: { color: "#343b4d" } };
     const splitLine = { lineStyle: { color: "#262b38" } };
 
+    if (activeMetrics.length === 0) {
+      return {
+        backgroundColor: "transparent",
+        title: {
+          text: "Select metrics to plot",
+          left: "center",
+          top: "middle",
+          textStyle: { color: "#8b93a7", fontSize: 14, fontWeight: 500 },
+        },
+      };
+    }
+
     if (chartType === "radar") {
       const latest = runs[runs.length - 1];
       const indicators = activeMetrics.map((m) => ({
         name: m.label,
-        max: Math.max(
-          1,
-          ...runs.map((r) => r.metrics[m.key] ?? 0),
-          latest?.metrics[m.key] ?? 0,
-        ) * 1.15,
+        max:
+          Math.max(
+            1,
+            ...runs.map((r) => r.metrics[m.key] ?? 0),
+            latest?.metrics[m.key] ?? 0,
+          ) * 1.15,
       }));
       return {
         backgroundColor: "transparent",
@@ -73,7 +99,7 @@ export function ProgressChart({
             data: runs.map((run, i) => ({
               name: run.version_label,
               value: activeMetrics.map((m) => run.metrics[m.key] ?? 0),
-              itemStyle: { color: COLORS[i % COLORS.length] },
+              itemStyle: { color: FILTER_COLORS[i % FILTER_COLORS.length] },
             })),
           },
         ],
@@ -92,7 +118,12 @@ export function ProgressChart({
         textStyle,
         tooltip: { position: "top" },
         grid: { top: 40, bottom: 60, left: 120, right: 40 },
-        xAxis: { type: "category", data: versions, splitArea: { show: true }, axisLabel: textStyle },
+        xAxis: {
+          type: "category",
+          data: versions,
+          splitArea: { show: true },
+          axisLabel: textStyle,
+        },
         yAxis: {
           type: "category",
           data: activeMetrics.map((m) => m.label),
@@ -114,7 +145,9 @@ export function ProgressChart({
             type: "heatmap",
             data,
             label: { show: true, color: "#eef2f7", fontSize: 10 },
-            emphasis: { itemStyle: { shadowBlur: 8, shadowColor: "rgba(0,0,0,0.4)" } },
+            emphasis: {
+              itemStyle: { shadowBlur: 8, shadowColor: "rgba(0,0,0,0.4)" },
+            },
           },
         ],
       };
@@ -150,68 +183,135 @@ export function ProgressChart({
             data: runs.map((run, i) => ({
               value: [run.metrics[xKey] ?? 0, run.metrics[yKey] ?? 0],
               name: run.version_label,
-              itemStyle: { color: COLORS[i % COLORS.length] },
+              itemStyle: { color: FILTER_COLORS[i % FILTER_COLORS.length] },
             })),
-            label: { show: true, formatter: "{b}", color: "#8b93a7", position: "top" },
+            label: {
+              show: true,
+              formatter: "{b}",
+              color: "#8b93a7",
+              position: "top",
+            },
           },
         ],
       };
     }
 
+    // Multi-series cartesian charts (line / area / bar / composed)
+    const units = Array.from(
+      new Set(activeMetrics.map((m) => m.unit || "value")),
+    );
+    const useDualAxis = units.length === 2;
+    const leftUnit = units[0];
+    const rightUnit = units[1];
+
     const series = activeMetrics.map((metric, i) => {
-      const base = {
-        name: `${metric.label}${metric.unit ? ` (${metric.unit})` : ""}`,
-        type: chartType === "bar" || (chartType === "composed" && i % 2 === 1) ? "bar" : "line",
-        data: runs.map((r) => r.metrics[metric.key] ?? null),
-        itemStyle: { color: COLORS[i % COLORS.length] },
-        animationDuration: 700,
-      } as const;
-      if (chartType === "area" || (chartType === "composed" && i % 2 === 0)) {
-        return { ...base, type: "line" as const, areaStyle: { opacity: 0.18 } };
+      const color = colorForMetric(metrics, metric.key);
+      const seriesName = `${metric.label}${metric.unit ? ` (${metric.unit})` : ""}`;
+      const yAxisIndex =
+        useDualAxis && (metric.unit || "value") === rightUnit ? 1 : 0;
+      const isBar =
+        chartType === "bar" || (chartType === "composed" && i % 2 === 1);
+      const isArea =
+        chartType === "area" || (chartType === "composed" && i % 2 === 0);
+
+      if (isBar) {
+        return {
+          name: seriesName,
+          type: "bar" as const,
+          data: runs.map((r) => r.metrics[metric.key] ?? null),
+          itemStyle: { color, borderRadius: [4, 4, 0, 0] },
+          yAxisIndex,
+          animationDuration: 700,
+          barMaxWidth: 28,
+        };
       }
-      return base;
+
+      return {
+        name: seriesName,
+        type: "line" as const,
+        data: runs.map((r) => r.metrics[metric.key] ?? null),
+        itemStyle: { color },
+        lineStyle: { width: 2.5, color },
+        symbol: "circle",
+        symbolSize: 8,
+        showSymbol: true,
+        smooth: 0.35,
+        yAxisIndex,
+        animationDuration: 700,
+        emphasis: { focus: "series" as const },
+        ...(isArea
+          ? { areaStyle: { opacity: 0.14, color } }
+          : { areaStyle: undefined }),
+      };
     });
 
     return {
       backgroundColor: "transparent",
       textStyle,
-      tooltip: { trigger: "axis" },
-      legend: { textStyle, top: 0 },
-      grid: { left: 48, right: 24, top: 48, bottom: 36 },
+      tooltip: {
+        trigger: "axis",
+        backgroundColor: "rgba(18,21,28,0.95)",
+        borderColor: "#343b4d",
+        textStyle: { color: "#eef2f7" },
+      },
+      legend: {
+        textStyle,
+        top: 0,
+        type: "scroll",
+        pageIconColor: "#2dd4bf",
+        pageTextStyle: textStyle,
+      },
+      grid: {
+        left: 52,
+        right: useDualAxis ? 52 : 24,
+        top: 56,
+        bottom: 36,
+      },
       xAxis: {
         type: "category",
         data: versions,
         axisLabel: textStyle,
         axisLine,
+        boundaryGap: chartType === "bar",
       },
-      yAxis: {
-        type: "value",
-        axisLabel: textStyle,
-        axisLine,
-        splitLine,
-      },
+      yAxis: useDualAxis
+        ? [
+            {
+              type: "value",
+              name: leftUnit === "%" ? "%" : leftUnit,
+              nameTextStyle: textStyle,
+              axisLabel: textStyle,
+              axisLine,
+              splitLine,
+            },
+            {
+              type: "value",
+              name: rightUnit === "%" ? "%" : rightUnit,
+              nameTextStyle: textStyle,
+              axisLabel: textStyle,
+              axisLine,
+              splitLine: { show: false },
+            },
+          ]
+        : {
+            type: "value",
+            axisLabel: textStyle,
+            axisLine,
+            splitLine,
+          },
       series,
     };
-  }, [runs, activeMetrics, chartType]);
+  }, [runs, activeMetrics, chartType, metrics]);
 
   if (runs.length === 0) {
     return (
       <div className="flex h-80 items-center justify-center rounded-2xl border border-dashed border-[var(--lab-line)] bg-[var(--lab-panel)] px-6">
         <p className="max-w-sm text-center text-[var(--lab-muted)]">
-          No versions yet — open the drawer to log shipment metrics and the chart lights up.
+          No versions yet — open the drawer to log shipment metrics and the
+          chart lights up.
         </p>
       </div>
     );
-  }
-
-  function toggleKey(key: string) {
-    setSelectedKeys((current) => {
-      if (current.includes(key)) {
-        if (current.length === 1) return current;
-        return current.filter((k) => k !== key);
-      }
-      return [...current, key];
-    });
   }
 
   return (
@@ -222,7 +322,8 @@ export function ProgressChart({
             Progress board
           </h2>
           <p className="mt-1.5 text-sm text-[var(--lab-muted)]">
-            Switch chart types and toggle metrics. Powered by Apache ECharts.
+            Multi-line by default — filter metrics to compare series side by
+            side.
           </p>
         </div>
         <label className="flex items-center gap-3 text-sm text-[var(--lab-muted)]">
@@ -241,28 +342,22 @@ export function ProgressChart({
         </label>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {metrics.map((metric) => {
-          const on = selectedKeys.includes(metric.key);
-          return (
-            <button
-              key={metric.key}
-              type="button"
-              onClick={() => toggleKey(metric.key)}
-              className={
-                on
-                  ? "rounded-lg border border-[rgba(45,212,191,0.45)] bg-[rgba(45,212,191,0.12)] px-3 py-1.5 text-xs font-semibold text-[var(--lab-teal)]"
-                  : "rounded-lg border border-[var(--lab-line)] bg-[var(--lab-panel-2)] px-3 py-1.5 text-xs font-semibold text-[var(--lab-muted)] hover:text-[var(--lab-ink)]"
-              }
-            >
-              {metric.label}
-            </button>
-          );
-        })}
+      <div className="mb-5">
+        <MetricFilterBar
+          metrics={metrics}
+          selectedKeys={selectedKeys}
+          onChange={setSelectedKeys}
+          label="Chart metrics"
+        />
       </div>
 
       <div className="h-[26rem] w-full rounded-xl border border-[var(--lab-line)] bg-[var(--lab-panel-2)] p-3 sm:p-4">
-        <ReactECharts option={option} style={{ height: "100%", width: "100%" }} opts={{ renderer: "canvas" }} />
+        <ReactECharts
+          option={option}
+          style={{ height: "100%", width: "100%" }}
+          opts={{ renderer: "canvas" }}
+          notMerge
+        />
       </div>
     </section>
   );

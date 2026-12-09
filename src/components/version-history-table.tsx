@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   flexRender,
@@ -9,12 +9,17 @@ import {
   type ColumnDef,
   type SortingState,
   useReactTable,
+  type VisibilityState,
 } from "@tanstack/react-table";
 import { toast } from "sonner";
 import { deleteRunAction } from "@/lib/actions";
 import type { MetricDefinition, RunWithMetrics } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { RunDrawerForm } from "@/components/run-drawer-form";
+import {
+  MetricFilterBar,
+  defaultMetricKeys,
+} from "@/components/metric-filter-bar";
 
 export function VersionHistoryTable({
   modelId,
@@ -32,6 +37,26 @@ export function VersionHistoryTable({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<RunWithMetrics | null>(null);
   const [pending, startTransition] = useTransition();
+  const [selectedMetricKeys, setSelectedMetricKeys] = useState<string[]>(() =>
+    defaultMetricKeys(metrics),
+  );
+
+  useEffect(() => {
+    const valid = new Set(metrics.map((m) => m.key));
+    setSelectedMetricKeys((current) => {
+      const kept = current.filter((k) => valid.has(k));
+      if (kept.length > 0) return kept;
+      return defaultMetricKeys(metrics);
+    });
+  }, [metrics]);
+
+  const columnVisibility = useMemo<VisibilityState>(() => {
+    const visibility: VisibilityState = {};
+    for (const metric of metrics) {
+      visibility[metric.key] = selectedMetricKeys.includes(metric.key);
+    }
+    return visibility;
+  }, [metrics, selectedMetricKeys]);
 
   const columns = useMemo<ColumnDef<RunWithMetrics>[]>(() => {
     const metricCols: ColumnDef<RunWithMetrics>[] = metrics.map((metric) => ({
@@ -133,11 +158,13 @@ export function VersionHistoryTable({
   const table = useReactTable({
     data: runs,
     columns,
-    state: { sorting },
+    state: { sorting, columnVisibility },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
+
+  const visibleMetricCount = selectedMetricKeys.length;
 
   return (
     <>
@@ -148,7 +175,7 @@ export function VersionHistoryTable({
               Version history
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-[var(--lab-muted)]">
-              Sort columns, edit in the right drawer, and keep shipment metrics in sync with charts.
+              Filter metric columns, sort, and edit versions in the drawer.
             </p>
           </div>
           <Button
@@ -163,14 +190,30 @@ export function VersionHistoryTable({
           </Button>
         </div>
 
+        <div className="border-b border-[var(--lab-line)] px-6 py-4">
+          <MetricFilterBar
+            metrics={metrics}
+            selectedKeys={selectedMetricKeys}
+            onChange={setSelectedMetricKeys}
+            label="Table columns"
+          />
+        </div>
+
         {runs.length === 0 ? (
           <div className="px-6 py-12 text-center text-[var(--lab-muted)]">
-            No versions yet. Use <strong className="text-[var(--lab-ink)]">Add version</strong> to
+            No versions yet. Use{" "}
+            <strong className="text-[var(--lab-ink)]">Add version</strong> to
             open the drawer and log your first shipment metrics.
+          </div>
+        ) : visibleMetricCount === 0 ? (
+          <div className="px-6 py-12 text-center text-[var(--lab-muted)]">
+            No metric columns selected. Use{" "}
+            <strong className="text-[var(--lab-ink)]">Select all</strong> or
+            toggle metrics above.
           </div>
         ) : (
           <div className="lab-scroll overflow-x-auto p-2 sm:p-3">
-            <table className="w-full min-w-[72rem] border-collapse text-sm">
+            <table className="w-full min-w-[48rem] border-collapse text-sm">
               <thead>
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr
@@ -212,7 +255,10 @@ export function VersionHistoryTable({
                   >
                     {row.getVisibleCells().map((cell) => (
                       <td key={cell.id} className="px-4 py-3.5 align-middle">
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
                       </td>
                     ))}
                   </tr>
