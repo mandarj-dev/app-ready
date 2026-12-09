@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import {
+  isPasswordConfigured,
   isUnlocked,
   passwordsMatch,
   SESSION_COOKIE,
@@ -32,6 +33,9 @@ export async function unlockAction(
   formData: FormData,
 ): Promise<{ error?: string }> {
   assertSameOriginMutation(await headers());
+  if (!isPasswordConfigured()) {
+    return { error: "Lab password is not configured for this deployment." };
+  }
   const password = String(formData.get("password") ?? "");
   if (!passwordsMatch(password)) {
     return { error: "Wrong password — try again, lab partner." };

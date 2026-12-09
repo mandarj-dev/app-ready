@@ -14,10 +14,11 @@ Track AI model versions, plot accuracy / loss / latency (and any custom metrics)
 
 ```bash
 npm install
+export APP_PASSWORD='your-local-password'
 npm run dev -- -H 127.0.0.1 -p 43127
 ```
 
-Open the unlock page and use the sample password `lab` when `APP_PASSWORD` is unset.
+Unlock requires `APP_PASSWORD` in the environment. There is no default password.
 
 ## Scripts
 
@@ -30,5 +31,5 @@ Open the unlock page and use the sample password `lab` when `APP_PASSWORD` is un
 
 | Variable | Purpose |
 | --- | --- |
-| `APP_PASSWORD` | Shared unlock password (falls back to `lab` for local/sample) |
+| `APP_PASSWORD` | Shared unlock password (required) |
 | `DATABASE_URL` | Postgres connection (provided by app hosting when published with a database) |

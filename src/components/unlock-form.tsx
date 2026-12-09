@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function UnlockForm({ sampleHint }: { sampleHint?: string }) {
+export function UnlockForm() {
   const [state, action, pending] = useActionState(unlockAction, null);
 
   return (
@@ -26,11 +26,6 @@ export function UnlockForm({ sampleHint }: { sampleHint?: string }) {
       {state?.error ? (
         <p className="text-sm font-medium text-rose-600" role="alert">
           {state.error}
-        </p>
-      ) : null}
-      {sampleHint ? (
-        <p className="rounded-xl bg-[var(--lab-amber)]/15 px-3 py-2 text-sm text-[var(--lab-ink)]">
-          Sample unlock password: <strong>{sampleHint}</strong>
         </p>
       ) : null}
       <Button

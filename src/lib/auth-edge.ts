@@ -1,18 +1,18 @@
 export const SESSION_COOKIE = "model_lab_session";
 export const SESSION_VALUE = "unlocked";
-export const SAMPLE_PASSWORD = "lab";
 
-export function getAppPassword(): string {
+export function getAppPassword(): string | null {
   const fromEnv = process.env.APP_PASSWORD?.trim();
-  return fromEnv && fromEnv.length > 0 ? fromEnv : SAMPLE_PASSWORD;
+  return fromEnv && fromEnv.length > 0 ? fromEnv : null;
 }
 
-export function isUsingSamplePassword(): boolean {
-  return !process.env.APP_PASSWORD?.trim();
+export function isPasswordConfigured(): boolean {
+  return getAppPassword() != null;
 }
 
-export function signingKey(): string {
-  return `model-lab:${getAppPassword()}`;
+function signingKey(): string | null {
+  const password = getAppPassword();
+  return password ? `model-lab:${password}` : null;
 }
 
 async function hmacHex(message: string, key: string): Promise<string> {
@@ -31,14 +31,18 @@ async function hmacHex(message: string, key: string): Promise<string> {
 }
 
 export async function signSessionAsync(): Promise<string> {
-  const sig = await hmacHex(SESSION_VALUE, signingKey());
+  const key = signingKey();
+  if (!key) {
+    throw new Error("APP_PASSWORD is not configured");
+  }
+  const sig = await hmacHex(SESSION_VALUE, key);
   return `${SESSION_VALUE}.${sig}`;
 }
 
 export async function verifySessionTokenAsync(
   token: string | undefined,
 ): Promise<boolean> {
-  if (!token) return false;
+  if (!token || !signingKey()) return false;
   const expected = await signSessionAsync();
   if (token.length !== expected.length) return false;
   let mismatch = 0;

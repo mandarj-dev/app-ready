@@ -2,8 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import {
   getAppPassword,
-  isUsingSamplePassword,
-  SAMPLE_PASSWORD,
+  isPasswordConfigured,
   SESSION_COOKIE,
   signSessionAsync,
   verifySessionTokenAsync,
@@ -11,8 +10,7 @@ import {
 
 export {
   getAppPassword,
-  isUsingSamplePassword,
-  SAMPLE_PASSWORD,
+  isPasswordConfigured,
   SESSION_COOKIE,
 };
 
@@ -27,6 +25,7 @@ export async function isUnlocked(): Promise<boolean> {
 
 export function passwordsMatch(input: string): boolean {
   const expected = getAppPassword();
+  if (!expected) return false;
   const a = Buffer.from(input);
   const b = Buffer.from(expected);
   if (a.length !== b.length) {
