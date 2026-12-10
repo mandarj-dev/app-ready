@@ -18,11 +18,11 @@ import {
 import { useTheme } from "next-themes";
 import {
   COLOR_THEMES,
-  THEME_SEASONAL_LINK,
-  type ColorThemeId,
+  themeHasFx,
   type ThemeIconId,
+  type ThemeId,
 } from "@/lib/themes";
-import { setSeasonalEffect } from "@/components/seasonal-fx";
+import { writeThemeCookie } from "@/lib/theme-cookie";
 
 const THEME_ICONS: Record<ThemeIconId, LucideIcon> = {
   gauge: Gauge,
@@ -74,9 +74,9 @@ export function ThemeFab() {
     ? THEME_ICONS[activeTheme.icon]
     : Palette;
 
-  function pickTheme(id: ColorThemeId) {
+  function pickTheme(id: ThemeId) {
     setTheme(id);
-    setSeasonalEffect(THEME_SEASONAL_LINK[id]);
+    writeThemeCookie(id);
     setOpen(false);
   }
 
@@ -102,14 +102,14 @@ export function ThemeFab() {
                 Look &amp; weather
               </p>
               <p className="mt-0.5 text-xs leading-snug text-[var(--lab-muted)]">
-                Soft atmospheres — season picks add gentle petals, haze, leaves,
-                or snow.
+                Soft atmospheres — season picks wash the desk in mist, sunlight,
+                ember, or frost.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {COLOR_THEMES.map((item) => {
                 const on = active === item.id;
-                const linked = THEME_SEASONAL_LINK[item.id];
+                const hasFx = themeHasFx(item.id);
                 const Icon = THEME_ICONS[item.icon];
                 return (
                   <button
@@ -117,9 +117,9 @@ export function ThemeFab() {
                     type="button"
                     onClick={() => pickTheme(item.id)}
                     title={
-                      linked === "off"
-                        ? item.blurb
-                        : `${item.blurb} · ${linked} FX`
+                      hasFx
+                        ? `${item.blurb} · atmosphere`
+                        : item.blurb
                     }
                     className={
                       on
@@ -133,7 +133,7 @@ export function ThemeFab() {
                       aria-hidden
                     />
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                    {linked !== "off" ? (
+                    {hasFx ? (
                       <span className="shrink-0 text-[10px] text-[var(--lab-muted)] opacity-70">
                         fx
                       </span>

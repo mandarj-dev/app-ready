@@ -39,6 +39,12 @@ export type ModelCard = Model & {
   latestMatchPct: number | null;
   /** Latest Within 1 day % (replaces legacy accuracy). */
   within1dPct: number | null;
+  /** Match % − previous version (pts). */
+  matchDelta: number | null;
+  /** Chronological match % history (oldest → newest, capped). */
+  matchHistory: number[];
+  latestVersionLabel: string | null;
+  latestRecordedAt: string | null;
   trend: "up" | "down" | "flat" | "none";
   runCount: number;
 };

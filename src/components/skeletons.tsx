@@ -16,7 +16,7 @@ function Shimmer({ className }: { className?: string }) {
 export function DeskSkeleton() {
   return (
     <div
-      className="relative z-[1] mx-auto min-h-screen max-w-7xl px-5 py-7 sm:px-8 lg:px-10 lg:py-9"
+      className="relative z-[1] min-h-screen w-full px-5 py-7 sm:px-8 lg:px-10 lg:py-9"
       role="status"
       aria-busy="true"
       aria-label="Loading command desk"
@@ -78,7 +78,7 @@ export function DeskSkeleton() {
 export function ModelBoardSkeleton() {
   return (
     <div
-      className="relative z-[1] mx-auto min-h-screen max-w-7xl px-5 py-7 sm:px-8 lg:px-10 lg:py-9"
+      className="relative z-[1] min-h-screen w-full px-5 py-7 sm:px-8 lg:px-10 lg:py-9"
       role="status"
       aria-busy="true"
       aria-label="Loading model board"

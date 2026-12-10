@@ -67,11 +67,30 @@ export async function listModelCards(): Promise<ModelCard[]> {
 
     let latestMatchPct: number | null = null;
     let within1dPct: number | null = null;
+    let matchDelta: number | null = null;
+    let matchHistory: number[] = [];
+    let latestVersionLabel: string | null = null;
+    let latestRecordedAt: string | null = null;
     let trend: ModelCard["trend"] = "none";
 
     if (runs.length > 0) {
+      latestVersionLabel = runs[0].version_label;
+      latestRecordedAt = runs[0].recorded_at;
+
+      const matchRows = await sql<{ value: number; recorded_at: string }>(
+        `select rm.value, r.recorded_at
+         from run_metrics rm
+         join runs r on r.id = rm.run_id
+         where r.model_id = $1 and rm.metric_key = $2
+         order by r.recorded_at asc`,
+        [model.id, MATCH_KEY],
+      );
+      matchHistory = matchRows
+        .map((row) => Number(row.value))
+        .filter((value) => !Number.isNaN(value))
+        .slice(-8);
+
       const latestId = runs[0].id;
-      const prevId = runs[1]?.id;
       const latestMetrics = await sql<{ metric_key: string; value: number }>(
         "select metric_key, value from run_metrics where run_id = $1",
         [latestId],
@@ -84,25 +103,16 @@ export async function listModelCards(): Promise<ModelCard[]> {
       latestMatchPct = bag[MATCH_KEY] ?? null;
       within1dPct = bag[WITHIN_1D_KEY] ?? null;
 
-      if (prevId && latestMatchPct != null) {
-        const prevMetrics = await sql<{ metric_key: string; value: number }>(
-          "select metric_key, value from run_metrics where run_id = $1",
-          [prevId],
-        );
-        const prevBag = syncAccuracyAlias(
-          Object.fromEntries(
-            prevMetrics.map((m) => [m.metric_key, Number(m.value)]),
-          ),
-        );
-        const prev = prevBag[MATCH_KEY];
-        if (prev != null) {
-          trend =
-            latestMatchPct > prev
-              ? "up"
-              : latestMatchPct < prev
-                ? "down"
-                : "flat";
-        }
+      if (matchHistory.length >= 2) {
+        const prev = matchHistory[matchHistory.length - 2];
+        const latest = matchHistory[matchHistory.length - 1];
+        matchDelta = latest - prev;
+        trend =
+          latest > prev + 0.05
+            ? "up"
+            : latest < prev - 0.05
+              ? "down"
+              : "flat";
       }
     }
 
@@ -110,6 +120,10 @@ export async function listModelCards(): Promise<ModelCard[]> {
       ...model,
       latestMatchPct,
       within1dPct,
+      matchDelta,
+      matchHistory,
+      latestVersionLabel,
+      latestRecordedAt,
       trend,
       runCount: runs.length,
     });

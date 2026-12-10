@@ -24,7 +24,7 @@ export function SiteShell({
 }) {
   return (
     <div className="relative z-[1] min-h-screen">
-      <div className="relative mx-auto min-w-0 max-w-7xl px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
+      <div className="relative w-full min-w-0 px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
         <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 max-w-3xl">
             <TransitionLink
@@ -52,9 +52,9 @@ export function SiteShell({
                 <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-semibold tracking-tight leading-[1.15]">
                   {title}
                 </h1>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--lab-muted)] sm:text-[15px]">
+                <p className="mt-2 text-[0.9375rem] leading-relaxed text-[color-mix(in_srgb,var(--lab-ink)_72%,transparent)] sm:text-base">
                   {subtitle ??
-                    "Track shipment timing, watch match trends, and log versions from one dark ops surface."}
+                    "Compare model runs, watch match trends and log new versions."}
                 </p>
               </div>
             </div>

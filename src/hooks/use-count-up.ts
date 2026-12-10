@@ -36,7 +36,7 @@ export function useCountUp(
     setDisplay(0);
 
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / durationMs);
+      const t = Math.min(1, Math.max(0, (now - start) / durationMs));
       setDisplay(value * easeOutCubic(t));
       if (t < 1) {
         frame = requestAnimationFrame(tick);

@@ -1,88 +1,43 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import {
-  SEASONAL_EFFECTS,
-  SEASONAL_FX_PRESET,
-  SEASONAL_STORAGE_KEY,
-  type SeasonalEffectId,
-} from "@/lib/themes";
+import { useTheme } from "next-themes";
+import { resolveTheme, themes } from "@/lib/themes";
 
-const SeasonalBackground = dynamic(
-  () =>
-    import("nextjs-seasonal-plugin").then((mod) => mod.SeasonalBackground),
-  { ssr: false },
-);
-
-function readEffect(): SeasonalEffectId {
-  if (typeof window === "undefined") return "off";
-  const raw = window.localStorage.getItem(SEASONAL_STORAGE_KEY);
-  if (SEASONAL_EFFECTS.some((e) => e.id === raw)) {
-    return raw as SeasonalEffectId;
-  }
-  return "off";
-}
-
+/**
+ * One shared FX layer driven by the theme registry.
+ * All seasonal weather is CSS atmosphere (haze / mist / frost) — no icon sprites.
+ */
 export function SeasonalFx() {
-  const [effect, setEffect] = useState<SeasonalEffectId>("off");
-  const [ready, setReady] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const { theme, resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  // Start true so SSR/hydration never mounts motion before we know preference.
+  const [reduceMotion, setReduceMotion] = useState(true);
 
   useEffect(() => {
-    setEffect(readEffect());
-    setReady(true);
-
+    setMounted(true);
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduceMotion(media.matches);
-    const onMotion = () => setReduceMotion(media.matches);
-    media.addEventListener("change", onMotion);
-
-    function onStorage(event: StorageEvent) {
-      if (event.key === SEASONAL_STORAGE_KEY) {
-        setEffect(readEffect());
-      }
-    }
-    function onCustom() {
-      setEffect(readEffect());
-    }
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("model-lab-seasonal", onCustom);
-    return () => {
-      media.removeEventListener("change", onMotion);
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("model-lab-seasonal", onCustom);
-    };
+    const update = () => setReduceMotion(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
   }, []);
 
-  if (!ready || effect === "off" || reduceMotion) return null;
+  if (!mounted) return null;
 
-  const config = SEASONAL_EFFECTS.find((e) => e.id === effect);
-  if (!config) return null;
+  const themeId = resolveTheme(theme ?? resolvedTheme);
+  const effect = themes[themeId].effects;
 
-  const preset = SEASONAL_FX_PRESET[effect];
+  if (reduceMotion || !effect.enabled || effect.type === "none") {
+    return null;
+  }
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[1] overflow-hidden">
-      <SeasonalBackground
-        {...(config.theme
-          ? { theme: config.theme, disableAutoDetect: true }
-          : { disableAutoDetect: false })}
-        intensity={preset.intensity}
-        particleCount={preset.particleCount}
-        opacity={preset.opacity}
-        zIndex={1}
-        hemisphere="northern"
-      />
-    </div>
+    <div
+      className="theme-effects-layer"
+      data-effect={effect.type}
+      data-intensity={effect.intensity}
+      aria-hidden="true"
+    />
   );
-}
-
-export function setSeasonalEffect(id: SeasonalEffectId) {
-  window.localStorage.setItem(SEASONAL_STORAGE_KEY, id);
-  window.dispatchEvent(new Event("model-lab-seasonal"));
-}
-
-export function getSeasonalEffect(): SeasonalEffectId {
-  return readEffect();
 }
