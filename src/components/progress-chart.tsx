@@ -242,7 +242,7 @@ export function ProgressChart({
           },
           yAxisIndex,
           animationDuration: 700,
-          animationEasing: "cubicOut",
+          animationEasing: "cubicOut" as const,
           barMaxWidth: 26,
           z: focused ? 3 : 1,
         };
@@ -265,7 +265,7 @@ export function ProgressChart({
         smooth: 0.2,
         yAxisIndex,
         animationDuration: 700,
-        animationEasing: "cubicOut",
+        animationEasing: "cubicOut" as const,
         z: focused ? 3 : 1,
         emphasis: {
           focus: "series" as const,

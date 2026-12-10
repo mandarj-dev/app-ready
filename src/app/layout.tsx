@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { HalftoneRimDiscs } from "@/components/halftone-rim-discs";
@@ -8,7 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { SeasonalFx } from "@/components/seasonal-fx";
 import { ThemeFab } from "@/components/theme-fab";
 import { AppShell } from "@/components/app-shell";
-import { THEME_COOKIE, resolveTheme } from "@/lib/themes";
+import { DEFAULT_THEME } from "@/lib/themes";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -29,16 +28,13 @@ export const metadata: Metadata = {
     "Track shipment timing versions, plot match/early/late metrics, and celebrate progress.",
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const cookieStore = await cookies();
-  const initialTheme = resolveTheme(cookieStore.get(THEME_COOKIE)?.value);
-
   return (
     <html
       lang="en"
-      data-theme={initialTheme}
+      data-theme={DEFAULT_THEME}
       suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${jakarta.variable} h-full antialiased`}
     >
@@ -46,7 +42,7 @@ export default async function RootLayout({
         suppressHydrationWarning
         className="relative min-h-full flex flex-col bg-background font-sans text-[var(--lab-ink)]"
       >
-        <ThemeProvider defaultTheme={initialTheme}>
+        <ThemeProvider defaultTheme={DEFAULT_THEME}>
           <ThemeAtmosphere />
           <HalftoneRimDiscs />
           <SeasonalFx />
