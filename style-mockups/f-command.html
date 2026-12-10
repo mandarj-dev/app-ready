@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>D3 — Command Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #eef3f1;
+      --panel: #ffffff;
+      --ink: #132018;
+      --muted: #5b6b63;
+      --line: #d5e0db;
+      --teal: #0f766e;
+      --lime: #65a30d;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background:
+        radial-gradient(circle at 0% 0%, rgba(15,118,110,.12), transparent 32%),
+        radial-gradient(circle at 100% 0%, rgba(217,119,6,.1), transparent 28%),
+        var(--bg);
+      color: var(--ink); font-family: "DM Sans", sans-serif; padding: 20px;
+    }
+    .shell { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; gap: 12px; align-items: end; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    h1 {
+      font-family: Fraunces, serif; font-size: clamp(28px, 4vw, 40px); margin: 0; letter-spacing: -0.03em;
+    }
+    .sub { color: var(--muted); margin: 4px 0 0; }
+    .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--line); background: white; border-radius: 999px; padding: 9px 14px;
+      font: inherit; cursor: pointer;
+    }
+    button.primary { background: var(--teal); color: white; border-color: var(--teal); }
+    .switcher { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .model-chip {
+      border: 1px solid var(--line); background: white; border-radius: 14px; padding: 10px 14px;
+      cursor: pointer; min-width: 160px; transition: .15s ease;
+    }
+    .model-chip:hover, .model-chip.on {
+      border-color: #99f6e4; box-shadow: 0 10px 24px rgba(15,118,110,.08); transform: translateY(-2px);
+    }
+    .model-chip strong { display: block; font-size: 14px; }
+    .model-chip span { color: var(--muted); font-size: 12px; }
+    .grid { display: grid; grid-template-columns: 1.7fr .9fr; gap: 14px; }
+    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px;
+      box-shadow: 0 12px 30px rgba(19,32,24,.04);
+    }
+    .card h2 { margin: 0 0 4px; font-size: 18px; font-family: Fraunces, serif; }
+    .card p.lead { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat {
+      background: #f4faf7; border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+    }
+    .stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+    .stat .v { font-size: 26px; font-weight: 700; margin-top: 4px; letter-spacing: -0.03em; }
+    .chart {
+      height: 220px; border-radius: 14px; border: 1px dashed #b7cdc3; background:
+        linear-gradient(#eef7f3, #ffffff);
+      position: relative; overflow: hidden;
+    }
+    svg { width: 100%; height: 100%; display: block; }
+    .point {
+      position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--teal);
+      border: 2px solid white; box-shadow: 0 0 0 4px rgba(15,118,110,.15); cursor: pointer;
+      transform: translate(-50%, -50%);
+    }
+    .tip {
+      position: absolute; background: #132018; color: white; font-size: 12px; padding: 8px 10px;
+      border-radius: 8px; pointer-events: none; opacity: 0; transition: .15s;
+    }
+    .tip.show { opacity: 1; }
+    .feed { display: grid; gap: 8px; max-height: 420px; overflow: auto; }
+    .event {
+      border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fbfefc;
+      cursor: pointer; transition: .12s;
+    }
+    .event:hover { background: #f0fdfa; }
+    .event b { display: block; font-size: 13px; }
+    .event span { color: var(--muted); font-size: 12px; }
+    .table-wrap { margin-top: 14px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+    tr:hover td { background: #f4faf7; }
+    .toast {
+      position: fixed; right: 16px; bottom: 16px; background: var(--ink); color: white;
+      padding: 11px 14px; border-radius: 12px; opacity: 0; transform: translateY(8px); transition: .2s;
+    }
+    .toast.show { opacity: 1; transform: none; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Command center</h1>
+        <p class="sub">Monitor model health, flip between trackers, and catch regressions fast.</p>
+      </div>
+      <div class="tools">
+        <button type="button" id="range">Last 7 runs</button>
+        <button type="button" id="compare">Compare</button>
+        <button class="primary" type="button" id="add">Add model</button>
+      </div>
+    </header>
+
+    <div class="switcher" id="switcher">
+      <button class="model-chip on" type="button" data-name="Chatter Box" data-acc="68.7" data-loss="0.93" data-lat="79">
+        <strong>Chatter Box</strong><span>68.7% · climbing</span>
+      </button>
+      <button class="model-chip" type="button" data-name="Vision Scout" data-acc="81.4" data-loss="0.48" data-lat="151">
+        <strong>Vision Scout</strong><span>81.4% · climbing</span>
+      </button>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2 id="title">Chatter Box</h2>
+        <p class="lead">Progress stage with live callouts. Click chart points or table rows.</p>
+        <div class="stats">
+          <div class="stat"><div class="k">Accuracy</div><div class="v" id="acc">68.7%</div></div>
+          <div class="stat"><div class="k">Loss</div><div class="v" id="loss">0.93</div></div>
+          <div class="stat"><div class="k">Latency</div><div class="v" id="lat">79ms</div></div>
+        </div>
+        <div class="chart" id="chart">
+          <svg viewBox="0 0 100 40" preserveAspectRatio="none">
+            <polyline id="line" fill="none" stroke="#0f766e" stroke-width="1.2"
+              points="5,28 28,24 52,18 76,14 95,10" />
+          </svg>
+          <div class="point" style="left:28%;top:60%" data-label="v0.1 · 62.0%"></div>
+          <div class="point" style="left:52%;top:45%" data-label="v0.2 · 65.4%"></div>
+          <div class="point" style="left:76%;top:35%" data-label="beta · 68.7%"></div>
+          <div class="tip" id="tip">tip</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Version</th><th>Accuracy</th><th>Loss</th><th>Latency</th></tr></thead>
+            <tbody id="tbody">
+              <tr><td>alpha</td><td>62.0%</td><td>1.12</td><td>88ms</td></tr>
+              <tr><td>beta</td><td>68.7%</td><td>0.93</td><td>79ms</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="card">
+        <h2>Live activity</h2>
+        <p class="lead">Ops stream for the lab.</p>
+        <div class="feed" id="feed">
+          <div class="event"><b>Vision Scout logged v0.3</b><span>accuracy +4.9 · 3m ago</span></div>
+          <div class="event"><b>Metric set updated</b><span>latency marked lower-is-better</span></div>
+          <div class="event"><b>Chatter Box climbing</b><span>2 consecutive gains</span></div>
+          <div class="event"><b>Export ready</b><span>weekly report.csv</span></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <div class="toast" id="toast">Ready</div>
+  <script>
+    const toast = document.getElementById("toast");
+    const tip = document.getElementById("tip");
+    const ping = (m) => { toast.textContent = m; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 1200); };
+    document.querySelectorAll(".model-chip").forEach((chip) => chip.addEventListener("click", () => {
+      document.querySelectorAll(".model-chip").forEach((c) => c.classList.remove("on"));
+      chip.classList.add("on");
+      document.getElementById("title").textContent = chip.dataset.name;
+      document.getElementById("acc").textContent = chip.dataset.acc + "%";
+      document.getElementById("loss").textContent = chip.dataset.loss;
+      document.getElementById("lat").textContent = chip.dataset.lat + "ms";
+      document.getElementById("line").setAttribute(
+        "points",
+        chip.dataset.name === "Vision Scout" ? "5,30 28,22 52,16 76,11 95,8" : "5,28 28,24 52,18 76,14 95,10"
+      );
+      ping("Monitoring " + chip.dataset.name);
+    }));
+    document.querySelectorAll(".point").forEach((p) => {
+      p.addEventListener("mouseenter", () => {
+        const r = p.getBoundingClientRect();
+        const c = document.getElementById("chart").getBoundingClientRect();
+        tip.textContent = p.dataset.label;
+        tip.style.left = r.left - c.left + 14 + "px";
+        tip.style.top = r.top - c.top - 34 + "px";
+        tip.classList.add("show");
+      });
+      p.addEventListener("mouseleave", () => tip.classList.remove("show"));
+      p.addEventListener("click", () => ping(p.dataset.label));
+    });
+    document.querySelectorAll("#tbody tr").forEach((row) => row.addEventListener("click", () => ping("Focused " + row.children[0].textContent)));
+    document.querySelectorAll(".event").forEach((e) => e.addEventListener("click", () => ping(e.querySelector("b").textContent)));
+    document.getElementById("add").addEventListener("click", () => ping("Add model drawer"));
+    document.getElementById("compare").addEventListener("click", () => ping("Compare mode on"));
+    document.getElementById("range").addEventListener("click", () => ping("Range: last 7 runs"));
+  </script>
+</body>
+</html>

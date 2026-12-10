@@ -35,52 +35,53 @@ export type RunWithMetrics = Run & {
 };
 
 export type ModelCard = Model & {
-  latestAccuracy: number | null;
+  /** Latest Match % (headline for inventory). */
+  latestMatchPct: number | null;
+  /** Latest Within 1 day % (replaces legacy accuracy). */
+  within1dPct: number | null;
+  /** Match % − previous version (pts). */
+  matchDelta: number | null;
+  /** Chronological match % history (oldest → newest, capped). */
+  matchHistory: number[];
+  latestVersionLabel: string | null;
+  latestRecordedAt: string | null;
   trend: "up" | "down" | "flat" | "none";
   runCount: number;
 };
 
 export const ACCENTS = [
-  { key: "teal", label: "Teal", swatch: "#0d9488" },
-  { key: "amber", label: "Amber", swatch: "#d97706" },
-  { key: "rose", label: "Rose", swatch: "#e11d48" },
-  { key: "sky", label: "Sky", swatch: "#0284c7" },
-  { key: "lime", label: "Lime", swatch: "#65a30d" },
+  { key: "teal", label: "Teal", swatch: "#2dd4bf" },
+  { key: "amber", label: "Amber", swatch: "#fbbf24" },
+  { key: "rose", label: "Rose", swatch: "#fb7185" },
+  { key: "sky", label: "Sky", swatch: "#60a5fa" },
+  { key: "lime", label: "Lime", swatch: "#34d399" },
 ] as const;
 
-export const DEFAULT_METRICS: Omit<
-  MetricDefinition,
-  "id" | "model_id"
->[] = [
-  {
-    key: "accuracy",
-    label: "Accuracy",
-    unit: "%",
-    higher_is_better: true,
-    sort_order: 0,
-  },
-  {
-    key: "loss",
-    label: "Loss",
-    unit: "",
-    higher_is_better: false,
-    sort_order: 1,
-  },
-  {
-    key: "latency",
-    label: "Latency",
-    unit: "ms",
-    higher_is_better: false,
-    sort_order: 2,
-  },
+/** Headline metric for cards / trends */
+export const HEADLINE_METRIC_KEY = "match_pct";
+
+export const DEFAULT_METRICS: Omit<MetricDefinition, "id" | "model_id">[] = [
+  { key: "shipment_volume", label: "Shipment volume", unit: "", higher_is_better: true, sort_order: 0 },
+  { key: "early_pct", label: "Early", unit: "%", higher_is_better: false, sort_order: 1 },
+  { key: "early_count", label: "Early count", unit: "", higher_is_better: false, sort_order: 2 },
+  { key: "late_pct", label: "Late", unit: "%", higher_is_better: false, sort_order: 3 },
+  { key: "late_count", label: "Late count", unit: "", higher_is_better: false, sort_order: 4 },
+  { key: "match_pct", label: "Match", unit: "%", higher_is_better: true, sort_order: 5 },
+  { key: "match_count", label: "Match count", unit: "", higher_is_better: true, sort_order: 6 },
+  { key: "early_1d_pct", label: "Early by 1 day", unit: "%", higher_is_better: false, sort_order: 7 },
+  { key: "early_1d_count", label: "Early by 1 day count", unit: "", higher_is_better: false, sort_order: 8 },
+  { key: "late_1d_pct", label: "Late by 1 day", unit: "%", higher_is_better: false, sort_order: 9 },
+  { key: "late_1d_count", label: "Late by 1 day count", unit: "", higher_is_better: false, sort_order: 10 },
+  { key: "within_1d_pct", label: "Within 1 day", unit: "%", higher_is_better: true, sort_order: 11 },
+  { key: "within_1d_count", label: "Within 1 day count", unit: "", higher_is_better: true, sort_order: 12 },
 ];
 
 export const ENCOURAGEMENTS = [
-  "New high score",
-  "Model leveled up",
-  "Cleaner loss — nice",
-  "Latency drop unlocked",
-  "Lab notes: progress confirmed",
-  "Arcade mode: personal best!",
-  "The lab is buzzing — keep going",
+  "Match rate climbed",
+  "Fewer late shipments",
+  "Within-1-day improved",
+  "Early misses down",
+  "Volume logged — nice",
+  "Ops desk: personal best",
+  "Shipment timing looking sharper",
 ];

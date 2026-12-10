@@ -6,19 +6,47 @@ import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import { deleteRunAction, upsertRunAction } from "@/lib/actions";
 import {
+  gradeMetricValue,
+  gradeTextClass,
+  metricHeading,
+} from "@/lib/metric-display";
+import {
+  COMPUTED_METRIC_KEYS,
+  RESIDUAL_PCT_KEY,
+  applyMetricFormulas,
+} from "@/lib/metric-formulas";
+import {
   ENCOURAGEMENTS,
   type MetricDefinition,
   type RunWithMetrics,
 } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Spinner } from "@/components/spinner";
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+function formatStableDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso.slice(0, 16);
+  const day = date.getUTCDate();
+  const month = MONTHS[date.getUTCMonth()];
+  const hours = String(date.getUTCHours()).padStart(2, "0");
+  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
+  return `${month} ${day}, ${hours}:${minutes}`;
+}
 
 type DraftRow = {
   localId: string;
@@ -46,7 +74,7 @@ function toDraft(run: RunWithMetrics, metrics: MetricDefinition[]): DraftRow {
     version_label: run.version_label,
     notes: run.notes,
     recorded_at: run.recorded_at,
-    values,
+    values: applyMetricFormulas(values),
     dirty: false,
   };
 }
@@ -69,25 +97,31 @@ function celebrate(onImproved: () => void) {
     particleCount: 120,
     spread: 70,
     origin: { y: 0.7 },
-    colors: ["#0d9488", "#d97706", "#65a30d", "#0284c7"],
+    colors: ["#2dd4bf", "#fbbf24", "#34d399", "#60a5fa"],
   });
   onImproved();
 }
+
+const inputClass =
+  "lab-input h-9 w-full min-w-[5.5rem] rounded-lg border border-transparent bg-transparent px-2 text-sm text-[var(--lab-ink)] outline-none transition focus:border-[color-mix(in_srgb,var(--lab-teal)_45%,transparent)] focus:bg-[var(--lab-panel)]";
 
 export function VersionHistoryTable({
   modelId,
   metrics,
   runs,
+  selectedMetricKeys,
   onImproved,
 }: {
   modelId: string;
   metrics: MetricDefinition[];
   runs: RunWithMetrics[];
+  selectedMetricKeys: string[];
   onImproved: () => void;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [showTrimmed, setShowTrimmed] = useState(false);
 
   const seeded = useMemo(
     () => [...runs.map((run) => toDraft(run, metrics)), blankRow(metrics)],
@@ -99,6 +133,20 @@ export function VersionHistoryTable({
     setRows(seeded);
   }, [seeded]);
 
+  const visibleMetrics = useMemo(() => {
+    if (showTrimmed) return metrics;
+    const selected = new Set(selectedMetricKeys);
+    const filtered = metrics.filter((m) => selected.has(m.key));
+    return filtered.length > 0 ? filtered : metrics;
+  }, [metrics, selectedMetricKeys, showTrimmed]);
+
+  const trimmedMetrics = useMemo(() => {
+    const selected = new Set(selectedMetricKeys);
+    return metrics.filter((m) => !selected.has(m.key));
+  }, [metrics, selectedMetricKeys]);
+
+  const trimmedCount = trimmedMetrics.length;
+
   function patchRow(localId: string, patch: Partial<DraftRow>) {
     setRows((current) =>
       current.map((row) =>
@@ -108,16 +156,16 @@ export function VersionHistoryTable({
   }
 
   function patchValue(localId: string, key: string, value: string) {
+    if (COMPUTED_METRIC_KEYS.has(key)) return;
     setRows((current) =>
-      current.map((row) =>
-        row.localId === localId
-          ? {
-              ...row,
-              dirty: true,
-              values: { ...row.values, [key]: value },
-            }
-          : row,
-      ),
+      current.map((row) => {
+        if (row.localId !== localId) return row;
+        const values = applyMetricFormulas(
+          { ...row.values, [key]: value },
+          key,
+        );
+        return { ...row, dirty: true, values };
+      }),
     );
   }
 
@@ -132,15 +180,17 @@ export function VersionHistoryTable({
   function saveRow(row: DraftRow) {
     setSavingId(row.localId);
     startTransition(async () => {
+      // Persist every metric value on the draft — including trimmed columns —
+      // so filtering never drops fields on save.
       const result = await upsertRunAction(modelId, {
         runId: row.runId,
         version_label: row.version_label,
         notes: row.notes,
         values: Object.fromEntries(
-          Object.entries(row.values).map(([key, value]) => [
-            key,
-            value.trim() === "" ? "" : Number(value),
-          ]),
+          metrics.map((metric) => {
+            const value = row.values[metric.key] ?? "";
+            return [metric.key, value.trim() === "" ? "" : Number(value)];
+          }),
         ),
       });
       setSavingId(null);
@@ -171,135 +221,234 @@ export function VersionHistoryTable({
     });
   }
 
+  const minWidthRem = Math.max(36, 14 + visibleMetrics.length * 7);
+
   return (
-    <section className="overflow-hidden rounded-2xl border border-[var(--lab-ink)]/10 bg-white/85 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.45)]">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--lab-ink)]/8 px-5 py-4">
-        <div>
-          <h2 className="font-display text-2xl text-[var(--lab-ink)]">
+    <section className="lab-panel">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--lab-line)] px-6 py-5">
+        <div className="min-w-0 max-w-xl">
+          <h2 className="font-display text-lg font-semibold tracking-tight">
             Version history
           </h2>
-          <p className="text-sm text-[var(--lab-muted)]">
-            Edit cells like a spreadsheet — save a row to plot it on the chart.
+          <p className="mt-1.5 text-sm leading-relaxed text-[var(--lab-muted)]">
+            Match % + Early % + Late % = 100%. Within 1 day %/count auto-sum from
+            Match + Early/Late by 1 day. Computed cells stay read-only.
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="border-[var(--lab-ink)]/15"
-          onClick={() =>
-            setRows((current) => ensureTrailingBlank([...current, blankRow(metrics)]))
-          }
-        >
-          Add blank row
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {trimmedCount > 0 ? (
+            <Button
+              type="button"
+              size="sm"
+              variant={showTrimmed ? "default" : "outline"}
+              onClick={() => setShowTrimmed((v) => !v)}
+            >
+              {showTrimmed
+                ? "Hide trimmed columns"
+                : `Show trimmed (${trimmedCount})`}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              setRows((current) =>
+                ensureTrailingBlank([...current, blankRow(metrics)]),
+              )
+            }
+          >
+            Add blank row
+          </Button>
+        </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="min-w-[8rem]">Version</TableHead>
-              {metrics.map((metric) => (
-                <TableHead key={metric.id} className="min-w-[7rem]">
-                  {metric.label}
-                  {metric.unit ? (
-                    <span className="ml-1 font-normal text-[var(--lab-muted)]">
-                      ({metric.unit})
-                    </span>
-                  ) : null}
-                </TableHead>
-              ))}
-              <TableHead className="min-w-[12rem]">Notes</TableHead>
-              <TableHead className="min-w-[9rem]">Logged</TableHead>
-              <TableHead className="min-w-[10rem] text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => {
-              const isSaving = savingId === row.localId || (pending && savingId === row.localId);
-              const canSave =
-                row.dirty &&
-                row.version_label.trim().length > 0 &&
-                Object.values(row.values).some((v) => v.trim() !== "");
+      {visibleMetrics.length === 0 ? (
+        <div className="px-6 py-12 text-center text-[var(--lab-muted)]">
+          No metric columns selected. Use{" "}
+          <strong className="text-[var(--lab-ink)]">With data</strong> above or
+          reveal trimmed columns to edit.
+        </div>
+      ) : (
+        <div className="lab-scroll overflow-x-auto p-2 sm:p-3">
+          <table
+            className="w-full border-collapse text-sm"
+            style={{ minWidth: `${minWidthRem}rem` }}
+          >
+            <thead>
+              <tr className="border-b border-[var(--lab-line)] text-left text-sm font-medium text-[color-mix(in_srgb,var(--lab-ink)_65%,transparent)]">
+                <th className="sticky left-0 z-10 bg-[#12151c] px-3 py-3.5">
+                  Version
+                </th>
+                {visibleMetrics.map((metric) => {
+                  const trimmed = !selectedMetricKeys.includes(metric.key);
+                  return (
+                    <th key={metric.key} className="whitespace-nowrap px-3 py-3.5">
+                      {metricHeading(metric)}
+                      {metric.unit ? (
+                        <span className="ml-1 font-normal text-[var(--lab-muted)]">
+                          {metric.unit}
+                        </span>
+                      ) : null}
+                      {trimmed ? (
+                        <span className="ml-1 text-xs font-normal text-amber-200/90">
+                          trimmed
+                        </span>
+                      ) : null}
+                    </th>
+                  );
+                })}
+                <th className="px-3 py-3.5">Notes</th>
+                <th className="px-3 py-3.5">Logged</th>
+                <th className="px-3 py-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const isSaving =
+                  savingId === row.localId ||
+                  (pending && savingId === row.localId);
+                const canSave =
+                  row.dirty &&
+                  row.version_label.trim().length > 0 &&
+                  Object.values(row.values).some((v) => v.trim() !== "");
 
-              return (
-                <TableRow
-                  key={row.localId}
-                  className={
-                    row.dirty
-                      ? "bg-[var(--lab-amber)]/8 hover:bg-[var(--lab-amber)]/12"
-                      : "hover:bg-[var(--lab-wash)]/80"
-                  }
-                >
-                  <TableCell>
-                    <input
-                      value={row.version_label}
-                      onChange={(e) =>
-                        patchRow(row.localId, { version_label: e.target.value })
+                return (
+                  <tr
+                    key={row.localId}
+                    className={
+                      row.dirty
+                        ? "border-b border-[var(--lab-line)] bg-[rgba(251,191,36,0.08)]"
+                        : "group border-b border-[var(--lab-line)] transition hover:bg-[rgba(45,212,191,0.06)]"
+                    }
+                  >
+                    <td
+                      className={
+                        row.dirty
+                          ? "sticky left-0 z-10 bg-[#1a1710] px-2 py-2 align-middle"
+                          : "sticky left-0 z-10 bg-[#12151c] px-2 py-2 align-middle group-hover:bg-[#151922]"
                       }
-                      placeholder="v0.4"
-                      className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm outline-none focus:border-[var(--lab-teal)] focus:bg-white"
-                    />
-                  </TableCell>
-                  {metrics.map((metric) => (
-                    <TableCell key={metric.key}>
+                    >
                       <input
-                        type="number"
-                        step="any"
-                        value={row.values[metric.key] ?? ""}
+                        value={row.version_label}
                         onChange={(e) =>
-                          patchValue(row.localId, metric.key, e.target.value)
+                          patchRow(row.localId, {
+                            version_label: e.target.value,
+                          })
                         }
-                        placeholder="—"
-                        className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm tabular-nums outline-none focus:border-[var(--lab-teal)] focus:bg-white"
+                        placeholder="v0.4"
+                        className={inputClass}
                       />
-                    </TableCell>
-                  ))}
-                  <TableCell>
-                    <input
-                      value={row.notes}
-                      onChange={(e) =>
-                        patchRow(row.localId, { notes: e.target.value })
-                      }
-                      placeholder="What changed?"
-                      className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm outline-none focus:border-[var(--lab-teal)] focus:bg-white"
-                    />
-                  </TableCell>
-                  <TableCell className="text-xs text-[var(--lab-muted)]">
-                    {row.recorded_at
-                      ? new Date(row.recorded_at).toLocaleString()
-                      : row.dirty
-                        ? "Unsaved"
-                        : "—"}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={!canSave || isSaving}
-                        onClick={() => saveRow(row)}
-                        className="bg-[var(--lab-teal)] text-white hover:bg-[var(--lab-teal)]/90 disabled:opacity-40"
-                      >
-                        {isSaving ? "Saving…" : row.runId ? "Save" : "Add"}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={isSaving || (!row.runId && !row.dirty)}
-                        onClick={() => removeRow(row)}
-                      >
-                        {row.runId ? "Delete" : "Clear"}
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
+                    </td>
+                    {visibleMetrics.map((metric) => {
+                      const raw = row.values[metric.key] ?? "";
+                      const numeric =
+                        raw.trim() === "" ? null : Number(raw);
+                      const peers = rows.map((r) => {
+                        const v = r.values[metric.key];
+                        return v?.trim() ? Number(v) : null;
+                      });
+                      const grade = gradeMetricValue(numeric, metric, peers);
+                      const computed = COMPUTED_METRIC_KEYS.has(metric.key);
+                      const residual = metric.key === RESIDUAL_PCT_KEY;
+                      return (
+                        <td key={metric.key} className="px-2 py-2 align-middle">
+                          <input
+                            type="number"
+                            step="any"
+                            value={raw}
+                            readOnly={computed}
+                            title={
+                              computed
+                                ? metric.key === "within_1d_pct"
+                                  ? "Match % + Early by 1 day % + Late by 1 day %"
+                                  : "Match count + Early by 1 day count + Late by 1 day count"
+                                : residual
+                                  ? "Auto: 100 − Match % − Early %"
+                                  : undefined
+                            }
+                            onChange={(e) =>
+                              patchValue(
+                                row.localId,
+                                metric.key,
+                                e.target.value,
+                              )
+                            }
+                            placeholder="—"
+                            className={`${inputClass} tabular-nums font-semibold ${gradeTextClass(grade)} ${
+                              computed
+                                ? "cursor-default opacity-80"
+                                : ""
+                            }`}
+                          />
+                        </td>
+                      );
+                    })}
+                    <td className="px-2 py-2 align-middle">
+                      <input
+                        value={row.notes}
+                        onChange={(e) =>
+                          patchRow(row.localId, { notes: e.target.value })
+                        }
+                        placeholder="What changed?"
+                        className={`${inputClass} min-w-[10rem]`}
+                      />
+                    </td>
+                    <td className="px-3 py-2 align-middle text-xs text-[var(--lab-muted)] whitespace-nowrap">
+                      {row.recorded_at
+                        ? formatStableDateTime(row.recorded_at)
+                        : row.dirty
+                          ? "Unsaved"
+                          : "—"}
+                    </td>
+                    <td className="px-2 py-2 align-middle">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={!canSave || isSaving}
+                          onClick={() => saveRow(row)}
+                        >
+                          {isSaving ? (
+                            <Spinner label="Saving…" />
+                          ) : row.runId ? (
+                            "Save"
+                          ) : (
+                            "Add"
+                          )}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={row.runId ? "destructive" : "ghost"}
+                          disabled={isSaving || (!row.runId && !row.dirty)}
+                          onClick={() => removeRow(row)}
+                        >
+                          {isSaving && row.runId ? (
+                            <Spinner label="…" className="size-3.5" />
+                          ) : row.runId ? (
+                            "Delete"
+                          ) : (
+                            "Clear"
+                          )}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {!showTrimmed && trimmedCount > 0 ? (
+        <div className="border-t border-[var(--lab-line)] px-6 py-3 text-xs text-[var(--lab-muted)]">
+          {trimmedCount} metric
+          {trimmedCount === 1 ? "" : "s"} hidden by filters. Reveal them to edit
+          those cells — saves still keep every field on the row.
+        </div>
+      ) : null}
     </section>
   );
 }

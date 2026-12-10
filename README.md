@@ -1,13 +1,16 @@
 # Model Lab
 
-Track AI model versions, plot accuracy / loss / latency (and any custom metrics), and celebrate improvements with confetti.
+Dark ops dashboard for tracking AI model versions, plotting metrics, and celebrating improvements.
 
 ## Features
 
-- Password-gated lab unlock (`APP_PASSWORD`)
+- Password-gated unlock (`APP_PASSWORD`)
+- Command-desk layout: sidebar, KPI strip, model inventory, chart stage
+- Pixel-art SVG shape background
 - Per-model scoreboards and charts (line / bar / area)
+- Editable version-history table
 - Dynamic metrics you can add or remove
-- Confetti + encouragement when a run improves
+- Confetti when a run improves
 - Postgres in production (`DATABASE_URL`); local PGlite fallback
 
 ## Local development
